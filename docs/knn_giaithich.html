@@ -1,0 +1,543 @@
+<title>KNN Recommendation — Nguyên lý, Code & Tối ưu</title>
+<style>
+  :root{
+    --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0f1f4;
+    --ink:#191b22; --muted:#5c616e; --faint:#dcdee4;
+    --accent:#3a50e0; --accent-soft:rgba(58,80,224,.10); --accent-ink:#2637b8;
+    --warm:#c9701f; --warm-soft:rgba(201,112,31,.13);
+    --good:#2f9e6f; --good-soft:rgba(47,158,111,.12);
+    --code-bg:#f3f3f7; --grid-empty:#eceef2;
+    --shadow:0 1px 2px rgba(20,22,34,.04),0 8px 24px rgba(20,22,34,.06);
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","Source Code Pro",Menlo,Consolas,monospace;
+    --maxw:900px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#13151b; --surface:#1b1e26; --surface-2:#232734;
+      --ink:#e7e8ee; --muted:#9aa0b0; --faint:#333849;
+      --accent:#8494ff; --accent-soft:rgba(132,148,255,.14); --accent-ink:#aab4ff;
+      --warm:#e6a35c; --warm-soft:rgba(230,163,92,.15);
+      --good:#4fd0a0; --good-soft:rgba(79,208,160,.14);
+      --code-bg:#161922; --grid-empty:#232734;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0f1f4;
+    --ink:#191b22; --muted:#5c616e; --faint:#dcdee4;
+    --accent:#3a50e0; --accent-soft:rgba(58,80,224,.10); --accent-ink:#2637b8;
+    --warm:#c9701f; --warm-soft:rgba(201,112,31,.13);
+    --good:#2f9e6f; --good-soft:rgba(47,158,111,.12);
+    --code-bg:#f3f3f7; --grid-empty:#eceef2;
+    --shadow:0 1px 2px rgba(20,22,34,.04),0 8px 24px rgba(20,22,34,.06);
+  }
+  :root[data-theme="dark"]{
+    --bg:#13151b; --surface:#1b1e26; --surface-2:#232734;
+    --ink:#e7e8ee; --muted:#9aa0b0; --faint:#333849;
+    --accent:#8494ff; --accent-soft:rgba(132,148,255,.14); --accent-ink:#aab4ff;
+    --warm:#e6a35c; --warm-soft:rgba(230,163,92,.15);
+    --good:#4fd0a0; --good-soft:rgba(79,208,160,.14);
+    --code-bg:#161922; --grid-empty:#232734;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--font-sans);font-size:17px;line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+
+  /* ---- header ---- */
+  header.top{
+    border-bottom:1px solid var(--faint);
+    background:linear-gradient(180deg,var(--accent-soft),transparent);
+  }
+  .eyebrow{
+    font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent-ink);font-weight:700;margin:0 0 12px;
+  }
+  h1{
+    font-size:clamp(30px,5.2vw,50px);line-height:1.08;margin:0 0 14px;
+    letter-spacing:-.022em;font-weight:800;text-wrap:balance;
+  }
+  h1 .accent{color:var(--accent)}
+  .lede{font-size:clamp(17px,2.3vw,20px);color:var(--muted);margin:0;max-width:62ch;text-wrap:pretty}
+  .meta{
+    display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;
+  }
+  .chip{
+    font-size:12.5px;padding:5px 11px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--faint);color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .chip b{color:var(--ink);font-weight:600}
+  header.top .wrap{padding-top:40px;padding-bottom:40px}
+
+  /* ---- toc ---- */
+  nav.toc{
+    position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--faint);
+  }
+  nav.toc .wrap{display:flex;gap:4px;flex-wrap:wrap;padding-top:11px;padding-bottom:11px}
+  nav.toc a{
+    font-size:13.5px;color:var(--muted);text-decoration:none;font-weight:600;
+    padding:6px 12px;border-radius:8px;white-space:nowrap;
+  }
+  nav.toc a:hover{background:var(--accent-soft);color:var(--accent-ink)}
+  nav.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---- sections ---- */
+  section{padding:52px 0;border-bottom:1px solid var(--faint)}
+  .kicker{
+    display:inline-flex;align-items:center;gap:9px;margin:0 0 8px;
+    font-size:13px;font-weight:700;letter-spacing:.03em;color:var(--accent-ink);
+    text-transform:uppercase;
+  }
+  .kicker .num{
+    display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;
+    background:var(--accent);color:#fff;font-size:13px;font-weight:800;
+  }
+  @media (prefers-color-scheme:dark){.kicker .num{color:#13151b}}
+  :root[data-theme="dark"] .kicker .num{color:#13151b}
+  :root[data-theme="light"] .kicker .num{color:#fff}
+  h2{font-size:clamp(24px,3.6vw,34px);line-height:1.15;letter-spacing:-.018em;margin:.1em 0 .5em;font-weight:800;text-wrap:balance}
+  h3{font-size:20px;margin:2em 0 .5em;letter-spacing:-.01em;font-weight:700}
+  h4{font-size:16px;margin:1.6em 0 .4em;font-weight:700;color:var(--ink)}
+  p{margin:.7em 0}
+  .muted{color:var(--muted)}
+  strong{font-weight:700}
+  a.inline{color:var(--accent-ink);text-decoration:underline;text-decoration-color:var(--accent-soft);text-underline-offset:2px}
+
+  /* ---- callouts / cards ---- */
+  .card{
+    background:var(--surface);border:1px solid var(--faint);border-radius:14px;
+    padding:20px 22px;box-shadow:var(--shadow);margin:22px 0;
+  }
+  .note{
+    border-left:3px solid var(--accent);background:var(--accent-soft);
+    border-radius:0 12px 12px 0;padding:14px 18px;margin:20px 0;font-size:15.5px;
+  }
+  .note.warm{border-left-color:var(--warm);background:var(--warm-soft)}
+  .note.good{border-left-color:var(--good);background:var(--good-soft)}
+  .note .tag{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+  .note.warm .tag{color:var(--warm)}
+  .note.good .tag{color:var(--good)}
+  .note:not(.warm):not(.good) .tag{color:var(--accent-ink)}
+
+  /* ---- code ---- */
+  pre,code{font-family:var(--font-mono)}
+  pre{
+    background:var(--code-bg);border:1px solid var(--faint);border-radius:12px;
+    padding:16px 18px;overflow-x:auto;font-size:14px;line-height:1.6;margin:18px 0;
+  }
+  code:not(pre code){
+    background:var(--code-bg);border:1px solid var(--faint);border-radius:5px;
+    padding:1px 6px;font-size:.86em;color:var(--accent-ink);
+  }
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
+  .c-key{color:var(--accent)}.c-com{color:var(--muted);font-style:italic}.c-warm{color:var(--warm)}
+
+  /* ---- tables ---- */
+  .tbl{overflow-x:auto;margin:20px 0;border:1px solid var(--faint);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--faint);vertical-align:top}
+  thead th{background:var(--surface-2);font-weight:700;font-size:13px;letter-spacing:.02em;position:sticky;top:0}
+  tbody tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+  .who{display:inline-block;min-width:20px;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:800;color:#fff;text-align:center;line-height:20px}
+  .who.A{background:#c9701f}.who.B{background:#3a50e0}.who.C{background:#2f9e6f}.who.D{background:#9a4dd6}
+  :root[data-theme="dark"] .who{color:#13151b}
+  @media (prefers-color-scheme:dark){.who{color:#13151b}}
+
+  /* ---- matrix grid ---- */
+  .figure{margin:26px 0;background:var(--surface);border:1px solid var(--faint);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .figure .cap{font-size:13.5px;color:var(--muted);margin-top:14px;text-align:center;text-wrap:pretty}
+  .figure .cap b{color:var(--ink)}
+  .matrix-scroll{overflow-x:auto}
+  .matrix{border-collapse:separate;border-spacing:4px;margin:0 auto;font-size:12.5px}
+  .matrix th{background:none;position:static;padding:0}
+  .matrix .colh{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;color:var(--muted);font-weight:600;font-size:11.5px;height:118px;text-align:left;padding-bottom:4px}
+  .matrix .rowh{text-align:right;color:var(--ink);font-weight:600;padding-right:8px;white-space:nowrap;font-size:12.5px}
+  .matrix .rowh small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+  .cell{width:34px;height:34px;border-radius:7px;background:var(--grid-empty);display:grid;place-items:center;font-weight:700;font-family:var(--font-mono);color:var(--muted)}
+  .cell.on{background:var(--warm);color:#fff}
+  .cell.rec{background:var(--good);color:#fff;box-shadow:0 0 0 3px var(--good-soft)}
+  :root[data-theme="dark"] .cell.on,:root[data-theme="dark"] .cell.rec{color:#13151b}
+  @media (prefers-color-scheme:dark){.cell.on,.cell.rec{color:#13151b}}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:15px;height:15px;border-radius:4px;display:inline-block}
+  .sw.on{background:var(--warm)}.sw.rec{background:var(--good)}.sw.off{background:var(--grid-empty);border:1px solid var(--faint)}
+
+  /* ---- pipeline ---- */
+  .pipe{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin:24px 0}
+  .stage{flex:1;min-width:150px;background:var(--surface);border:1px solid var(--faint);border-radius:13px;padding:16px;position:relative;box-shadow:var(--shadow)}
+  .stage .lbl{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  .stage h4{margin:6px 0 4px;font-size:15px}
+  .stage p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+  .stage.sA{border-top:3px solid #c9701f}.stage.sB{border-top:3px solid #3a50e0}
+  .stage.sC{border-top:3px solid #2f9e6f}.stage.sD{border-top:3px solid #9a4dd6}
+  .stage.sA .lbl{color:#c9701f}.stage.sB .lbl{color:var(--accent)}.stage.sC .lbl{color:#2f9e6f}.stage.sD .lbl{color:#9a4dd6}
+
+  /* ---- formula ---- */
+  .formula{background:var(--surface-2);border:1px solid var(--faint);border-radius:12px;padding:16px 20px;margin:18px 0;font-family:var(--font-mono);font-size:15px;overflow-x:auto;text-align:center;line-height:1.9}
+  .formula .frac{display:inline-block;text-align:center;vertical-align:middle;margin:0 4px}
+  .formula .frac .top{display:block;border-bottom:1.5px solid var(--muted);padding:0 8px}
+  .formula .frac .bot{display:block;padding:0 8px}
+
+  /* svg curve */
+  .curvebox{display:grid;grid-template-columns:1fr;gap:0;place-items:center}
+  svg{max-width:100%;height:auto}
+  .axis{stroke:var(--faint);stroke-width:1.5}
+  .curve{stroke:var(--accent);stroke-width:2.6;fill:none}
+  .dot{fill:var(--warm)}
+  .glab{fill:var(--muted);font-size:12px;font-family:var(--font-mono)}
+
+  footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
+  .steps{counter-reset:step;list-style:none;padding:0;margin:18px 0}
+  .steps li{position:relative;padding:0 0 14px 42px;margin:0}
+  .steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent-ink);font-weight:800;font-size:14px;display:grid;place-items:center;font-family:var(--font-mono)}
+  ul.clean{padding-left:20px}ul.clean li{margin:.35em 0}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:640px){.split{grid-template-columns:1fr}}
+  .kv{font-size:14px}.kv b{color:var(--ink)}
+  hr.soft{border:none;border-top:1px dashed var(--faint);margin:26px 0}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">AIO Conquer 2026 · Module 02</p>
+    <h1>Hệ gợi ý <span class="accent">KNN</span> — từ nguyên lý đến code đến tối ưu</h1>
+    <p class="lede">Giải thích cặn kẽ bằng tiếng Việt: KNN hoạt động thế nào, mỗi hàm trong đồ án làm gì, và các hướng tối ưu cắm vào đâu — minh họa bằng chính dữ liệu <b>Online Retail</b> của dự án.</p>
+    <div class="meta">
+      <span class="chip">Dataset <b>Online Retail</b></span>
+      <span class="chip"><b>541k</b> dòng giao dịch</span>
+      <span class="chip">Implicit feedback · <b>đã mua = thích</b></span>
+      <span class="chip">Đọc từ trên xuống · <b>~15 phút</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#p1">1 · Nguyên lý KNN</a>
+    <a href="#p2">2 · Các hàm trong code</a>
+    <a href="#p3">3 · Các tối ưu</a>
+    <a href="#tomtat">Tóm tắt</a>
+  </div>
+</nav>
+
+<!-- ============ PART 1 ============ -->
+<section id="p1">
+  <div class="wrap">
+    <span class="kicker"><span class="num">1</span> Nguyên lý</span>
+    <h2>KNN hoạt động như thế nào?</h2>
+    <p>KNN viết tắt của <b>k-Nearest Neighbors</b> — <b>“k láng giềng gần nhất”</b>. Toàn bộ ý tưởng gói trong một câu quen thuộc mà bạn gặp mỗi ngày trên Shopee hay Netflix:</p>
+    <div class="note"><span class="tag">Trực giác cốt lõi</span>
+      <b>“Những người giống bạn cũng thích món này”</b> &nbsp;hoặc&nbsp; <b>“Ai mua A thường mua kèm B”.</b> KNN chỉ là cách biến hai câu đó thành con số để máy tính làm được.</p>
+    </div>
+
+    <h3>1.1 &nbsp;Bước đầu tiên: biến khách hàng thành các con số</h3>
+    <p>Máy không hiểu “khách thích đồ trang trí nhà”. Nó chỉ hiểu số. Nên ta xếp toàn bộ giao dịch thành một <b>bảng lớn: hàng = khách, cột = sản phẩm</b>. Ô có dấu nghĩa là “khách này đã mua món đó”.</p>
+    <p>Đây là ví dụ <b>thật</b> từ Online Retail — hai nhóm khách gu khác hẳn nhau:</p>
+
+    <div class="figure">
+      <div class="matrix-scroll">
+        <table class="matrix" aria-label="Ma trận khách hàng x sản phẩm">
+          <tr>
+            <th></th>
+            <th class="colh">Heart T-light Holder</th>
+            <th class="colh">White Metal Lantern</th>
+            <th class="colh">Glass Star T-light</th>
+            <th class="colh">6 Colour Teaspoons</th>
+            <th class="colh">3 Cake Tins Pantry</th>
+            <th class="colh">Jam Making Set</th>
+          </tr>
+          <tr>
+            <th class="rowh">Khách 17850 <small>gu: trang trí nhà</small></th>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+          </tr>
+          <tr>
+            <th class="rowh">Khách MỚI <small>vừa mua 2 món</small></th>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell rec">?</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+          </tr>
+          <tr>
+            <th class="rowh">Khách 13047 <small>gu: đồ bếp</small></th>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell">·</div></td>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell on">✓</div></td>
+            <td><div class="cell on">✓</div></td>
+          </tr>
+        </table>
+      </div>
+      <div class="legend">
+        <span><i class="sw on"></i> đã mua</span>
+        <span><i class="sw off"></i> chưa mua</span>
+        <span><i class="sw rec"></i> KNN sẽ gợi ý?</span>
+      </div>
+      <p class="cap">Mỗi hàng là một khách biến thành một <b>vector</b> (dãy số 0/1). Bảng thật khổng lồ và <b>gần hết là ô trống</b> — mỗi khách chỉ mua vài món trong hàng ngàn món. Đó gọi là <b>ma trận thưa</b>.</p>
+    </div>
+
+    <h3>1.2 &nbsp;Bước hai: đo “giống nhau” bằng con số</h3>
+    <p>Khách MỚI vừa mua <i>Heart T-light</i> và <i>Metal Lantern</i>. Họ giống Khách 17850 hay Khách 13047 hơn? Nhìn bảng thì rõ, nhưng máy cần một <b>công thức</b>. Cách phổ biến nhất là <b>Cosine</b> — đo hai vector “chỉ về cùng hướng” tới đâu:</p>
+
+    <div class="split">
+      <div class="card">
+        <h4 style="margin-top:0">Khách MỚI &nbsp;vs&nbsp; Khách 17850</h4>
+        <p class="kv muted" style="margin:.2em 0">Chung 2 món: Heart T-light + Lantern</p>
+        <div class="formula" style="text-align:left;font-size:14px">cos = <span class="frac"><span class="top">1·1 + 1·1</span><span class="bot">√2 · √3</span></span> = <b style="color:var(--good)">0.82</b></div>
+        <p class="kv" style="margin:.2em 0"><b style="color:var(--good)">Rất giống</b> → là “láng giềng”.</p>
+      </div>
+      <div class="card">
+        <h4 style="margin-top:0">Khách MỚI &nbsp;vs&nbsp; Khách 13047</h4>
+        <p class="kv muted" style="margin:.2em 0">Chung 0 món (đồ bếp ≠ trang trí)</p>
+        <div class="formula" style="text-align:left;font-size:14px">cos = <span class="frac"><span class="top">0</span><span class="bot">√2 · √3</span></span> = <b style="color:var(--warm)">0.00</b></div>
+        <p class="kv" style="margin:.2em 0"><b style="color:var(--warm)">Không giống</b> → bỏ qua.</p>
+      </div>
+    </div>
+    <p class="muted" style="font-size:15px">→ Cosine lớn = giống. Con số <code>0.82</code> so với <code>0.00</code> nói cho máy biết Khách MỚI thuộc “gu trang trí nhà”, không phải “gu bếp”. <b>Đây chính là cái “gần” trong “k láng giềng gần nhất”.</b></p>
+
+    <h3>1.3 &nbsp;Bước ba: hai cách nhìn — <span style="color:var(--accent)">user-based</span> vs <span style="color:var(--accent)">item-based</span></h3>
+    <div class="split">
+      <div class="card">
+        <div class="lbl" style="font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)">User-based</div>
+        <h4 style="margin-top:6px">“Người giống bạn cũng thích…”</h4>
+        <p style="font-size:14.5px">Tìm <b>k người</b> giống Khách MỚI nhất (ở đây là Khách 17850), xem họ mua gì mà Khách MỚI chưa có → gợi ý cái đó. Khách 17850 có mua <i>Glass Star T-light</i> → gợi ý nó.</p>
+      </div>
+      <div class="card">
+        <div class="lbl" style="font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)">Item-based</div>
+        <h4 style="margin-top:6px">“Ai mua A cũng mua B”</h4>
+        <p style="font-size:14.5px">Với mỗi món Khách MỚI đã mua, tìm <b>k món</b> hay được mua kèm. <i>Glass Star T-light</i> thường đi cùng <i>Heart T-light</i> → gợi ý nó.</p>
+      </div>
+    </div>
+    <p>Cả hai đường đều dẫn tới cùng gợi ý: <b style="color:var(--good)">Glass Star T-light Holder</b> (ô <span style="color:var(--good)">?</span> màu xanh trong bảng trên). Bạn sẽ làm <b>cả hai</b> để so xem kiểu nào tốt hơn trên dữ liệu thật.</p>
+
+    <h3>1.4 &nbsp;Bước bốn: chấm điểm & chọn top 10</h3>
+    <p>Không chỉ “có gợi ý hay không”, mà mỗi món ứng viên nhận một <b>điểm</b>. Điểm = <b>trung bình có trọng số</b>: món càng giống nhiều thứ bạn đã thích, người càng giống bạn chấm càng cao → điểm càng lớn. Công thức (bản item-based):</p>
+    <div class="formula">
+      điểm(món j) =
+      <span class="frac">
+        <span class="top">Σ<sub>i</sub> &nbsp;giống(j, i) × điểm_bạn_mua(i)</span>
+        <span class="bot">Σ<sub>i</sub> &nbsp;| giống(j, i) |</span>
+      </span>
+    </div>
+    <p class="muted" style="font-size:15px">với <i>i</i> chạy qua các món bạn từng mua. Tính điểm cho mọi món, <b>bỏ những món đã mua</b>, rồi lấy <b>10 món điểm cao nhất</b> làm gợi ý. Xong một vòng KNN.</p>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section id="p2">
+  <div class="wrap">
+    <span class="kicker"><span class="num">2</span> Trong code</span>
+    <h2>Mỗi hàm trong đồ án làm gì?</h2>
+    <p>Bốn nguyên lý ở trên được chia cho 4 người, mỗi người một chặng của dây chuyền. Đây là toàn cảnh:</p>
+
+    <div class="pipe">
+      <div class="stage sA"><div class="lbl">A · Data</div><h4>loader.py</h4><p>Làm sạch 541k dòng thô → ma trận khách × sản phẩm.</p></div>
+      <div class="stage sB"><div class="lbl">B · Similarity</div><h4>similarity/metrics.py</h4><p>Công cụ đo “hai thứ giống nhau bao nhiêu”.</p></div>
+      <div class="stage sC"><div class="lbl">C · KNN</div><h4>recommend/knn.py</h4><p>Dùng công cụ của B để chọn láng giềng & gợi ý.</p></div>
+      <div class="stage sD"><div class="lbl">D · Đánh giá</div><h4>evaluate/metrics.py</h4><p>Chấm điểm: hệ thống có tốt hơn baseline không?</p></div>
+    </div>
+    <p class="muted" style="font-size:15px">Nối với nhau qua <b>interface cố định</b>: A xuất ma trận đúng format, C chỉ gọi <i>một</i> hàm của B, cả 3 mô hình cùng có <code>.fit()</code>/<code>.recommend()</code> nên D chấm được cả 3 mà không sửa gì.</p>
+
+    <!-- B -->
+    <h3><span class="who B">B</span> &nbsp;Similarity — cái thước đo</h3>
+    <p><code>euclidean_distance()</code>, <code>manhattan_distance()</code>, <code>cosine_similarity()</code> là 3 cách đo, tự viết bằng Numpy (không dùng sklearn). Nhưng có một cái bẫy chết người:</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Cách đo</th><th>Số ra nghĩa là</th><th>Giống nhau thì…</th></tr></thead>
+        <tbody>
+          <tr><td><b>Cosine</b></td><td>độ tương đồng</td><td>số <b style="color:var(--good)">LỚN</b> (gần 1)</td></tr>
+          <tr><td><b>Euclidean</b></td><td>khoảng cách “chim bay”</td><td>số <b style="color:var(--warm)">NHỎ</b> (gần 0)</td></tr>
+          <tr><td><b>Manhattan</b></td><td>khoảng cách “ô bàn cờ”</td><td>số <b style="color:var(--warm)">NHỎ</b> (gần 0)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warm"><span class="tag">Cái bẫy</span>Ba cách <b>ngược chiều nhau</b>. Nếu C viết “tìm điểm cao nhất = giống nhất” rồi lỡ dùng Euclidean, máy sẽ đi tìm thứ <b>khác nhất</b> — <b>code vẫn chạy, không báo lỗi</b>, chỉ lặng lẽ cho kết quả tệ. Debug loại này mất cả tuần.</div>
+
+    <h4><code>get_similarity()</code> — hàm duy nhất C được gọi</h4>
+    <p>Đây là “lớp áo” bọc 3 công thức, làm đúng một việc: <b>ép mọi cách đo về cùng quy ước “LỚN = GIỐNG”</b>. Cosine giữ nguyên; khoảng cách thì lật ngược bằng <code>1/(1+d)</code>:</p>
+    <div class="figure">
+      <div class="curvebox">
+        <svg viewBox="0 0 460 240" width="460" height="240" role="img" aria-label="Đồ thị 1 chia (1 cộng d)">
+          <line class="axis" x1="50" y1="200" x2="440" y2="200"></line>
+          <line class="axis" x1="50" y1="200" x2="50" y2="20"></line>
+          <path class="curve" d="M50,40 C90,120 120,160 170,178 C230,196 320,199 440,200"></path>
+          <circle class="dot" cx="50" cy="40" r="5"></circle>
+          <circle class="dot" cx="90" cy="120" r="5"></circle>
+          <circle class="dot" cx="170" cy="178" r="5"></circle>
+          <circle class="dot" cx="440" cy="200" r="5"></circle>
+          <text class="glab" x="58" y="36">d=0 → 1.0 (giống hệt)</text>
+          <text class="glab" x="98" y="116">d=1 → 0.5</text>
+          <text class="glab" x="300" y="192">d lớn → gần 0 (rất khác)</text>
+          <text class="glab" x="230" y="228">khoảng cách d →</text>
+          <text class="glab" x="8" y="110" transform="rotate(-90 14 110)">độ giống</text>
+        </svg>
+      </div>
+      <p class="cap"><code>1/(1+d)</code> biến khoảng cách thành độ giống: <b>d = 0</b> (giống hệt) → ra <b>1.0</b>; <b>d</b> rất lớn → gần <b>0</b>. Luôn dương, không bao giờ chia 0.</p>
+    </div>
+    <div class="note"><span class="tag">Vì sao quan trọng</span>Nhờ nó, C chỉ cần nhớ <b>một</b> quy tắc: “số lớn = giống”. Đổi metric nào cũng chạy đúng, cái bẫy ngược chiều bị chặn từ gốc. Đây là lý do luật <b>“C chỉ được gọi <code>get_similarity()</code>”</b> phải giữ nghiêm.</p></div>
+
+    <h4><code>normalize()</code> — đưa về cùng thang đo</h4>
+    <p>Nếu một cột là “giá” (0–10 triệu) và cột kia là “điểm” (1–5), cột giá sẽ <b>át</b> cột điểm khi đo khoảng cách. Chuẩn hóa kéo chúng về cùng thang cho công bằng. Thí nghiệm “có vs không chuẩn hóa” là một kết luận riêng trong báo cáo của B.</p>
+
+    <!-- C -->
+    <h3><span class="who C">C</span> &nbsp;KNN — người dùng thước để gợi ý</h3>
+
+    <h4><code>fit()</code> — tính sẵn “ma trận độ giống” S (làm MỘT lần)</h4>
+    <p>Tính trước “ai giống ai” và lưu thành bảng vuông <code>S</code>, để mỗi lần gợi ý khỏi tính lại (rất tốn). <code>S[i][j]</code> = i giống j bao nhiêu.</p>
+    <pre><code><span class="c-key">def</span> fit(self, X):
+    Xd = X.toarray()
+    <span class="c-key">if</span> norm != <span class="c-warm">"none"</span>: Xd = normalize(Xd, norm)   <span class="c-com"># chuẩn hóa nếu cần</span>
+    V = Xd <span class="c-key">if</span> user_based <span class="c-key">else</span> Xd.T          <span class="c-com"># ← chỗ QUYẾT ĐỊNH 2 kiểu</span>
+    self.S = get_similarity(V, V, metric)         <span class="c-com"># gọi thước đo của B</span>
+    np.fill_diagonal(self.S, -np.inf)             <span class="c-com"># xóa "chính mình"</span>
+    self._fallback = PopularityRecommender().fit(X)  <span class="c-com"># dự phòng cold-start</span></code></pre>
+    <ul class="clean">
+      <li><b><code>V = Xd if user_based else Xd.T</code></b> — chỗ duy nhất phân biệt 2 kiểu. Muốn so người–người thì dùng ma trận nguyên; so món–món thì <b>xoay ngang</b> (<code>.T</code>). Chỉ khác một chữ <code>.T</code>.</li>
+      <li><b><code>fill_diagonal(S, -inf)</code></b> — nếu không xóa, “người giống bạn nhất” sẽ là <b>chính bạn</b> → gợi ý toàn thứ đã mua → vô dụng.</li>
+    </ul>
+
+    <h4><code>_diem_item_based()</code> &amp; <code>_diem_user_based()</code> — chấm điểm ứng viên</h4>
+    <p>Đây là nơi công thức “trung bình có trọng số” ở §1.4 được cài. Ví dụ <b>item-based</b> với Khách MỚI (đã mua Heart T-light chấm 5, Lantern chấm 4):</p>
+    <div class="card">
+      <p class="kv" style="margin:.2em 0">Món ứng viên <b>Glass Star T-light</b> — giống Heart <b>0.9</b>, giống Lantern <b>0.6</b>:</p>
+      <div class="formula" style="text-align:left">điểm = <span class="frac"><span class="top">0.9 × 5 &nbsp;+&nbsp; 0.6 × 4</span><span class="bot">0.9 + 0.6</span></span> = <span class="frac"><span class="top">6.9</span><span class="bot">1.5</span></span> = <b style="color:var(--good)">4.6</b> &nbsp;→ điểm cao → gợi ý ✓</div>
+      <p class="kv muted" style="margin:.2em 0">Còn “Jam Making Set” (đồ bếp) giống ~0 → điểm ~0 → không gợi ý.</p>
+    </div>
+    <div class="split">
+      <div class="kv card"><b>user-based:</b> nhìn <b>k người</b> giống bạn — “họ chấm cao món nào?”</div>
+      <div class="kv card"><b>item-based:</b> nhìn các <b>món</b> giống thứ bạn thích — “nó giống nhiều thứ bạn mê không?”</div>
+    </div>
+    <p class="muted" style="font-size:14.5px">Hai bẫy chung: (1) mẫu số có thể = 0 → phải dùng <code>np.divide(..., where=mẫu&gt;0)</code> tránh <b>NaN</b> lan ra; (2) bỏ độ giống âm bằng <code>np.maximum(w,0)</code> — người ngược gu thì <b>bỏ</b> ý kiến, không “làm ngược lại họ”.</p>
+
+    <h4><code>recommend()</code> — chọn ra đúng 10 món</h4>
+    <ol class="steps">
+      <li><b>Cold-start:</b> khách chưa mua gì → không biết gu → trả về <code>_fallback</code> (top bán chạy).</li>
+      <li>Chấm điểm mọi món bằng <code>_diem_*</code>.</li>
+      <li>Đặt điểm các món <b>đã mua</b> = <code>-inf</code> (không gợi ý lại).</li>
+      <li>Lấy 10 món điểm cao nhất (dùng <code>argpartition</code> cho nhanh).</li>
+      <li><b>Luôn trả đủ 10</b> — thiếu thì bù bằng fallback, nếu không Precision@10 tính sai.</li>
+    </ol>
+
+    <!-- D -->
+    <h3><span class="who D">D</span> &nbsp;Đánh giá — cầm thước chấm điểm cả hệ thống</h3>
+    <p><b>2 baseline</b> (<code>RandomRecommender</code>, <code>PopularityRecommender</code>) là mốc so sánh. <b>KNN không thắng nổi “gợi ý top bán chạy cho mọi người” thì coi như vô dụng</b> — đây là bài kiểm tra sống còn.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Hàm</th><th>Làm gì</th><th>Bẫy chính</th></tr></thead>
+        <tbody>
+          <tr><td><code>train_test_split_temporal()</code></td><td>Lấy <b>quá khứ</b> học, <b>tương lai</b> kiểm tra</td><td>Chia ngẫu nhiên = “dùng tương lai đoán quá khứ” → đẹp giả tạo</td></tr>
+          <tr><td><code>danh_gia()</code></td><td>Precision / Recall / HitRate / Coverage</td><td>Precision chia cho <b>k</b>, không chia số món trả về</td></tr>
+          <tr><td><code>so_sanh_hai_mo_hinh()</code></td><td>Paired t-test + Cohen's d</td><td>Chênh 0.004 có <b>thật</b> hay chỉ may rủi?</td></tr>
+          <tr><td><code>phan_tich_loi()</code></td><td>Nhóm nào bị gợi ý tệ?</td><td>Đo cold-start bằng số</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="split">
+      <div class="kv card"><b>Precision@10</b> — trong 10 gợi ý, mấy % trúng? <span class="muted">(gợi ý có sạch không)</span></div>
+      <div class="kv card"><b>Recall@10</b> — bắt được mấy % thứ họ thích? <span class="muted">(có bỏ sót không)</span></div>
+      <div class="kv card"><b>HitRate@10</b> — mấy % người có ≥1 gợi ý trúng? <span class="muted">(dễ hiểu khi thuyết trình)</span></div>
+      <div class="kv card"><b>Coverage</b> — chạm mấy % kho hàng? <span class="muted">(thấp = chỉ quanh vài món hot)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section id="p3">
+  <div class="wrap">
+    <span class="kicker"><span class="num">3</span> Tối ưu</span>
+    <h2>Các tối ưu — và chúng cắm vào đâu?</h2>
+    <p>Điểm hay bị hiểu nhầm: <b>tối ưu không phải một giai đoạn mới sau A→B→C→D.</b> Mỗi tối ưu là một cải tiến <b>ngay tại một chặng đã có</b>, hoặc thêm một mô hình song song. Rồi để D đo lại xem có tốt hơn thật không.</p>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Tối ưu</th><th>Cắm vào</th><th>Nó đổi gì · mục đích</th></tr></thead>
+        <tbody>
+          <tr><td><b>Bật shrinkage</b></td><td><span class="who C">C</span></td><td>Phạt cặp có quá ít dữ liệu chung → độ giống đáng tin hơn</td></tr>
+          <tr><td>Thử <code>-d</code>, <code>exp(-d)</code> thay <code>1/(1+d)</code></td><td><span class="who B">B</span></td><td>Cách đổi khoảng cách → độ giống, xem cách nào cho kết quả tốt hơn</td></tr>
+          <tr><td>Quét ngưỡng k-core (5 / 10 / 20)</td><td><span class="who A">A</span></td><td>Lọc gắt/lỏng → dữ liệu đầu vào sạch hơn hay nhiều hơn</td></tr>
+          <tr><td>Dùng “số lần mua” làm trọng số</td><td><span class="who A">A</span></td><td>Định nghĩa “độ thích” tinh hơn (mua 20 lần ≠ mua 1 lần)</td></tr>
+          <tr><td>Thêm <b>NDCG@k</b></td><td><span class="who D">D</span></td><td>Thước đo tinh hơn: trúng ở vị trí #1 quý hơn ở #10</td></tr>
+          <tr><td>Thêm <b>SVD</b> / <b>content-based</b></td><td>nhánh ∥ <span class="who C">C</span></td><td>Mô hình mới đứng cạnh KNN, cùng interface → D chấm được ngay</td></tr>
+          <tr><td>Cold-start thông minh</td><td><span class="who C">C</span></td><td>Thay fallback bằng gợi ý theo nhóm / theo nội dung</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Ba KIỂU tối ưu — cho dễ nhớ</h3>
+    <div class="split">
+      <div class="card"><h4 style="margin-top:0">Kiểu 1 · Chỉnh tham số</h4><p style="font-size:14.5px;margin:0">Không sửa code lõi, chỉ đổi cài đặt rồi chạy lại: k=5 hay 50? cosine hay euclidean? có chuẩn hóa không? → D so sánh. <b>Đây là phần lớn experiment log.</b></p></div>
+      <div class="card"><h4 style="margin-top:0">Kiểu 2 · Nâng chất một chặng</h4><p style="font-size:14.5px;margin:0">Sửa cách một người làm cho tốt hơn — VD C bật shrinkage, A đổi cách tính “độ thích”. Cùng dây chuyền, một ô “xịn” hơn.</p></div>
+      <div class="card"><h4 style="margin-top:0">Kiểu 3 · Thêm nhánh song song</h4><p style="font-size:14.5px;margin:0">Thêm mô hình mới (SVD, content-based) <b>đứng cạnh</b> KNN. Nhờ cùng <code>.fit()/.recommend()</code>, D chấm nó y như KNN → có thêm dòng để so.</p></div>
+    </div>
+
+    <h3>Ví dụ trọn vẹn một vòng tối ưu: <span style="color:var(--accent)">shrinkage</span></h3>
+    <div class="note warm"><span class="tag">Vấn đề</span>Hai khách chỉ chung <b>đúng 1 món</b>, tình cờ cùng mua → cosine = <b>1.0</b> “giống hệt”! Nhưng đó là <b>ngẫu nhiên</b>, không phải cùng gu. KNN tin nhầm → gợi ý bậy.</div>
+    <p><b>Cách sửa (trong C):</b> nhân độ giống với một hệ số phạt theo lượng dữ liệu chung:</p>
+    <div class="formula">S<sub>mới</sub> = S × <span class="frac"><span class="top">n_chung</span><span class="bot">n_chung + λ</span></span></div>
+    <div class="split">
+      <div class="card"><p class="kv" style="margin:0">Chung <b>1</b> món, λ=10 → phạt mạnh:<br><span class="formula" style="display:block;margin:.5em 0 0;text-align:left">1/(1+10) = <b style="color:var(--warm)">0.09</b> → độ giống 1.0 tụt còn 0.09</span></p></div>
+      <div class="card"><p class="kv" style="margin:0">Chung <b>40</b> món, λ=10 → gần như không phạt:<br><span class="formula" style="display:block;margin:.5em 0 0;text-align:left">40/(40+10) = <b style="color:var(--good)">0.80</b> → giữ gần nguyên</span></p></div>
+    </div>
+    <div class="note good"><span class="tag">Kết quả</span>Thêm cấu hình có/không shrinkage vào bảng thí nghiệm → chạy → D đo Precision@10 → thường <b>tăng rõ</b>. Bạn vừa đi trọn một vòng: <b>sửa ở C → đo ở D → chứng minh bằng số.</b></p></div>
+
+    <div class="note"><span class="tag">Nên tránh — kẻo lạc đề</span>API, database vận hành, CI/CD, deploy web… đều <b>vượt phạm vi</b> Module 02 và <b>không thêm điểm</b>. Đồ án chấm <b>chiều sâu phân tích</b>, không phải kỹ thuật production. Dồn sức vào các tối ưu ở trên.</div>
+  </div>
+</section>
+
+<!-- ============ SUMMARY ============ -->
+<section id="tomtat" style="border-bottom:none">
+  <div class="wrap">
+    <span class="kicker"><span class="num">✦</span> Tóm tắt</span>
+    <h2>Ba câu để nhớ cả trang này</h2>
+    <ol class="steps" style="font-size:16px">
+      <li><b>Nguyên lý:</b> KNN biến khách thành vector số, đo “giống nhau” bằng con số, tìm k thứ giống nhất, rồi trung bình có trọng số để chấm điểm & gợi ý top 10.</li>
+      <li><b>Code:</b> A dọn dữ liệu → B làm <b>thước đo</b> (<code>get_similarity</code> ép “lớn = giống”) → C <b>dùng thước</b> để gợi ý (<code>fit</code> tính sẵn S, <code>_diem_*</code> chấm điểm) → D <b>cầm thước chấm</b> cả hệ thống so với baseline.</li>
+      <li><b>Tối ưu:</b> quay lại một chặng A/B/C/D làm nó tốt hơn (hoặc thêm mô hình song song), rồi để D đo lại chứng minh bằng số. Không phải bước cuối — là vòng lặp cải tiến.</li>
+    </ol>
+    <div class="note good"><span class="tag">Điểm mấu chốt của kiến trúc</span>Mọi thứ nối qua <b>interface cố định</b>. Đó là lý do 5 người làm song song được, và thêm mô hình mới thì “cắm vào chạy ngay” — không phải đập đi xây lại.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Tài liệu học tập nội bộ · Product Recommendation &amp; Similarity Search System · AIO Conquer 2026 — Module 02. Ví dụ số liệu lấy từ dataset Online Retail (UCI).</p>
+  </div>
+</footer>
+
+<script>
+  // TOC active-link highlight
+  (function(){
+    var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+    var map = {};
+    links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(l){ l.style.background=''; l.style.color=''; });
+          var a = map[e.target.id];
+          if(a){ a.style.background='var(--accent-soft)'; a.style.color='var(--accent-ink)'; }
+        }
+      });
+    },{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('section[id]').forEach(function(s){ obs.observe(s); });
+  })();
+</script>
