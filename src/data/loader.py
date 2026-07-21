@@ -67,7 +67,44 @@ def load_online_retail(raw_path="data/raw/Online Retail.xlsx"):
     Hay nên dùng số lần mua làm "độ thích"? Thử cả hai -> ghi vào experiment log.
     """
     # TODO(A)
-    raise NotImplementedError("A chưa làm load_online_retail()")
+    df = pd.read_excel(raw_path)
+    n_before = len(df)
+    df = df.dropna(subset=["CustomerID"])
+    n_after = len(df)
+    print(f"Bỏ CustomerID thiếu: {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    n_before = len(df)
+    df = df[df["Quantity"] > 0]
+    n_after = len(df)
+    print(f"Bỏ Quantity<=0: {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    n_before = len(df)
+    df = df[~df["InvoiceNo"].astype(str).str.startswith("C")]
+    n_after = len(df)
+    print(f"Bỏ hóa đơn hủy (C): {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    n_before = len(df)
+    ma_khong_phai_sp = ["BANK CHARGES", "C2", "DOT", "M", "POST"]
+    df = df[~df["StockCode"].astype(str).isin(ma_khong_phai_sp)]
+    n_after = len(df)
+    print(f"Bỏ mã không phải sản phẩm: {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    n_before = len(df)
+    df = df[df["UnitPrice"] > 0]
+    n_after = len(df)
+    print(f"Bỏ UnitPrice<=0: {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    df = df.rename(columns={
+        "CustomerID": "user_id",
+        "StockCode": "item_id",
+        "InvoiceDate": "timestamp",
+    })
+    df["rating"] = 1
+    ratings = df.groupby(["user_id", "item_id"], as_index=False).agg(
+        rating=("rating", "first"),
+        timestamp=("timestamp", "min"),
+    )
+    ratings["user_id"] = ratings["user_id"].astype(int)
+    print(ratings.shape)
+    print(ratings.head())
+    print(ratings["user_id"].dtype)
+    return ratings
+  #python -c "from src.data.loader import load_online_retail; load_online_retail()"
 
 
 # =============================================================================
