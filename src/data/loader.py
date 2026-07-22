@@ -135,7 +135,21 @@ def loc_k_core(ratings, min_user=5, min_item=5, max_vong=20):
     -> một thí nghiệm đáng ghi vào log, ít nhóm nghĩ tới.
     """
     # TODO(A)
-    raise NotImplementedError("A chưa làm loc_k_core()")
+    n_before = len(ratings)
+    for _ in range(max_vong):
+      n = len(ratings)
+      count_user = ratings["user_id"].value_counts()
+      users_to_keep = count_user[count_user >= min_user].index
+      ratings = ratings[ratings["user_id"].isin(users_to_keep)]
+      count_item = ratings["item_id"].value_counts()
+      items_to_keep = count_item[count_item >= min_item].index
+      ratings = ratings[ratings["item_id"].isin(items_to_keep)]
+      
+      if(n == len(ratings)):
+        break
+    n_after = len(ratings)
+    print(f"Filter k score: {n_before} -> {n_after} (bỏ {(n_before-n_after)/n_before*100:.1f}%)")
+    return ratings
 
 
 # =============================================================================
