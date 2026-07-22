@@ -66,7 +66,6 @@ def load_online_retail(raw_path="data/raw/Online Retail.xlsx"):
     CÂU HỎI ĐỂ TỰ SUY NGHĨ: đã mua 1 lần và đã mua 20 lần có nên cùng rating = 1?
     Hay nên dùng số lần mua làm "độ thích"? Thử cả hai -> ghi vào experiment log.
     """
-    # TODO(A)
     df = pd.read_excel(raw_path)
     n_before = len(df)
     df = df.dropna(subset=["CustomerID"])
@@ -95,6 +94,7 @@ def load_online_retail(raw_path="data/raw/Online Retail.xlsx"):
         "InvoiceDate": "timestamp",
     })
     df["rating"] = 1
+    df["item_id"] = df["item_id"].astype(str)
     ratings = df.groupby(["user_id", "item_id"], as_index=False).agg(
         rating=("rating", "first"),
         timestamp=("timestamp", "min"),
@@ -134,7 +134,6 @@ def loc_k_core(ratings, min_user=5, min_item=5, max_vong=20):
     THỬ THÊM: min_user = 5 hay 10 hay 20? Ảnh hưởng thế nào đến kết quả cuối?
     -> một thí nghiệm đáng ghi vào log, ít nhóm nghĩ tới.
     """
-    # TODO(A)
     n_before = len(ratings)
     for _ in range(max_vong):
       n = len(ratings)
@@ -181,8 +180,19 @@ def build_matrix(ratings):
       ... tương tự cho cols ...
       X = sp.csr_matrix((vals, (rows, cols)), shape=(len(users), len(items)))
     """
-    # TODO(A)
-    raise NotImplementedError("A chưa làm build_matrix()")
+    users = np.sort(ratings["user_id"].unique())
+    items = np.sort(ratings["item_id"].unique())
+    user2idx = {u : i for i,u in enumerate(users)}
+    idx2user = {i : u for u,i in user2idx.items()}
+    item2idx  = {it : i for i,it in enumerate(items)}
+    idx2item = {i : it for it,i in item2idx.items()}
+    rows = ratings["user_id"].map(user2idx).to_numpy()
+    cols = ratings["item_id"].map(item2idx).to_numpy()
+    vals = ratings["rating"].to_numpy()
+    X = sp.csr_matrix((vals, (rows, cols)), shape=(len(users), len(items)))
+    maps = {"user2idx" : user2idx,"idx2user" : idx2user,"item2idx" : item2idx,"idx2item" : idx2item}
+    
+    return X,maps
 
 
 def build_timestamp_matrix(ratings, maps):
@@ -193,8 +203,13 @@ def build_timestamp_matrix(ratings, maps):
     GỢI Ý: y hệt build_matrix nhưng vals là timestamp thay vì rating,
     và dùng maps đã có sẵn thay vì tạo mới (phải khớp chỉ số!).
     """
-    # TODO(A)
-    raise NotImplementedError("A chưa làm build_timestamp_matrix()")
+    rows = ratings["user_id"].map(maps["user2idx"]).to_numpy()
+    cols = ratings["item_id"].map(maps["item2idx"]).to_numpy()
+    vals = ratings["timestamp"].astype("int64").to_numpy()
+    n_users = len(maps["user2idx"])
+    n_items = len(maps["item2idx"])
+    X = sp.csr_matrix((vals, (rows, cols)), shape=(n_users, n_items))
+    return X
 
 
 # =============================================================================
@@ -215,8 +230,42 @@ def prepare(dataset="retail", out_dir="data/processed", min_user=5, min_item=5):
     đã lọc bỏ gì. B, C, D đọc file này để hiểu dữ liệu bạn giao.
     Đây là kỹ năng đi làm: bàn giao phải kèm tài liệu.
     """
-    # TODO(A)
-    raise NotImplementedError("A chưa làm prepare()")
+    ratings = load_online_retail()
+    ratings = loc_k_core(ratings, min_user=min_user, min_item=min_item)
+    X, maps = build_matrix(ratings)
+    T = build_timestamp_matrix(ratings, maps)
+    n_items = len(maps["idx2item"])
+    items = pd.DataFrame({
+        "item_id": [maps["idx2item"][i] for i in range(n_items)],
+    })
+    os.makedirs(out_dir, exist_ok=True)
+    sp.save_npz(os.path.join(out_dir, "user_item_matrix.npz"), X)
+    sp.save_npz(os.path.join(out_dir, "timestamps.npz"), T)
+    with open(os.path.join(out_dir, "mappings.pkl"), "wb") as f:
+        pickle.dump(maps, f)
+        items.to_csv(os.path.join(out_dir, "items.csv"), index=False)
+
+    density = X.nnz / (X.shape[0] * X.shape[1]) * 100
+    noi_dung = f"""# Dữ liệu đã xử lý — Online Retail
+
+- Số người dùng: {X.shape[0]}
+- Số sản phẩm: {X.shape[1]}
+- Số lượt tương tác: {X.nnz}
+- Mật độ ma trận: {density:.2f}%
+
+## Đã lọc bỏ
+- CustomerID thiếu (~25%)
+- Quantity <= 0 (hàng trả lại)
+- InvoiceNo bắt đầu 'C' (hóa đơn hủy)
+- Mã không phải sản phẩm (BANK CHARGES, C2, DOT, M, POST)
+- UnitPrice <= 0
+- Gộp trùng cùng user-item, giữ timestamp lần mua đầu
+- k-core lọc: user/item dưới {min_user} tương tác
+"""
+    with open(os.path.join(out_dir, "README.md"), "w", encoding="utf-8") as f:
+        f.write(noi_dung)
+
+    print("Da xuat xong 4 file vao", out_dir)
 
 
 def load_processed(out_dir="data/processed"):

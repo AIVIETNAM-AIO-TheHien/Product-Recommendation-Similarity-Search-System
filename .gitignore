@@ -1,6 +1,8 @@
 data/raw/
 data/processed/*.npz
 data/processed/*.pkl
+data/processed/*.csv
+data/processed/*.md
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
