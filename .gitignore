@@ -1,8 +1,8 @@
-data/raw/
-data/processed/*.npz
-data/processed/*.pkl
-data/processed/*.csv
-data/processed/*.md
+# Dataset và artifact dữ liệu cục bộ; vẫn giữ source code trong src/data/*.py.
+/data/
+/src/data/raw/
+/src/data/processed/
+
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
