@@ -28,35 +28,70 @@
 
 ## 2. Dữ liệu  *(Thành viên A)*
 
-**Dataset:** [tên] — [nguồn/link]
+**Dataset:** Online Retail — https://archive.ics.uci.edu/dataset/352/online+retail (UCI, 2010-2011, hóa đơn bán lẻ thật)
 
 | Chỉ số | Giá trị |
 |---|---|
-| Số người dùng | [ ] |
-| Số sản phẩm | [ ] |
-| Số tương tác | [ ] |
-| Mật độ | [ ]% |
-| Khoảng thời gian | [ ] |
+| Số người dùng | 4074 |
+| Số sản phẩm | 3145 |
+| Số tương tác | 264510 |
+| Mật độ | 2.06% |
+| Khoảng thời gian | 2010-12-01 đến 2011-12-09 |
 
 **Đã lọc bỏ gì và vì sao:**
-- Bỏ người dùng có < 5 tương tác: [bỏ bao nhiêu %] — lý do: không đủ dữ liệu để tìm gu.
-- Bỏ sản phẩm có < 5 lượt: [bao nhiêu %] — lý do: không đủ dữ liệu để tính độ giống.
-- [Nếu dùng Online Retail: bỏ hóa đơn trả lại, mã không phải sản phẩm...]
+- CustomerID thiếu: 24.9% — lý do: không biết ai mua thì không gợi ý cá nhân hóa được.
+- Quantity <= 0 (hàng trả lại): 2.2% — không phải hành vi mua thật.
+- InvoiceNo bắt đầu 'C' (hóa đơn hủy): 0.0% (đã bị lọc trùng ở bước Quantity, vì hóa đơn hủy luôn có Quantity âm).
+- Mã không phải sản phẩm (BANK CHARGES, C2, DOT, M, POST — kiểm tra Description để phân biệt với mã thật như PADS): 0.4%.
+- UnitPrice <= 0: 0.0%.
+- Gộp trùng cùng user-item, giữ timestamp lần mua đầu (để chia train/test đúng theo thời gian).
+- k-core (bỏ user/item < 5 tương tác, lặp tới ổn định): 0.6%.
 
 **Nhận xét từ EDA — 3 điều đáng chú ý:**
-1. **Dữ liệu cực thưa:** chỉ [X]% ô có dữ liệu. Hệ quả trực tiếp: phải dùng ma trận thưa (nếu không sẽ tốn [Y] GB RAM), và việc tìm láng giềng chung khó hơn nhiều so với dữ liệu dày.
-2. **Phân bố long-tail:** [X]% sản phẩm chiếm [Y]% lượt tương tác. Hệ quả: baseline "gợi ý đồ phổ biến" sẽ mạnh bất ngờ, và hệ thống dễ mắc popularity bias.
-3. **[Nhận xét thứ 3 từ SQL]**
+1. **Dữ liệu cực thưa:** chỉ 2.06% ô có dữ liệu. Nếu lưu dạng ma trận thường (dense) sẽ tốn ~97.8 MB chỉ để chứa gần như toàn số 0, trong khi sparse chỉ lưu đúng 264510 giá trị — bắt buộc phải dùng `scipy.sparse`.
+2. **Phân bố long-tail:** top 20% sản phẩm phổ biến nhất chiếm 55.7% tổng lượt tương tác. Hệ quả: baseline "gợi ý đồ phổ biến" (Popularity) sẽ mạnh bất ngờ, KNN cần chứng minh thắng được baseline này mới có giá trị thực sự.
+3. **Phân bố mức độ hoạt động của user không đều:** ~11.3% user (461/4074) chỉ mua 5-10 sản phẩm — nhóm gần ngưỡng cold-start, khó gợi ý chính xác; ngược lại ~41% user (1666/4074) mua trên 50 sản phẩm — nhóm dữ liệu dồi dào.
 
 **3 truy vấn SQL và insight:**
 
 ```sql
--- 1. [Câu hỏi kinh doanh]
-[query]
+-- 1. San pham nao duoc nhieu khach hang mua nhat?
+SELECT item_id, COUNT(DISTINCT user_id) AS so_nguoi_mua
+FROM ratings
+GROUP BY item_id
+ORDER BY so_nguoi_mua DESC
+LIMIT 10
 ```
-→ *Insight: [...]*
+→ *Insight: sản phẩm `22423` dẫn đầu với 869 người mua — khớp hoàn toàn với kết quả tính bằng Numpy ở phần long-tail, xác nhận chéo 2 cách tính.*
 
-*(Lặp lại cho 2 query còn lại)*
+```sql
+-- 2. Da so khach hang mua nhieu hay it san pham?
+SELECT
+  CASE
+    WHEN so_sp BETWEEN 5 AND 10 THEN '5-10'
+    WHEN so_sp BETWEEN 11 AND 20 THEN '11-20'
+    WHEN so_sp BETWEEN 21 AND 50 THEN '21-50'
+    ELSE '50+'
+  END AS nhom_so_san_pham,
+  COUNT(*) AS so_user
+FROM (
+  SELECT user_id, COUNT(item_id) AS so_sp
+  FROM ratings
+  GROUP BY user_id
+) AS dem_user
+GROUP BY nhom_so_san_pham
+ORDER BY MIN(so_sp)
+```
+→ *Insight: ~11.3% user chỉ mua 5-10 sản phẩm (gần ngưỡng cold-start), ~41% user mua trên 50 sản phẩm (khách quen, dữ liệu dồi dào).*
+
+```sql
+-- 3. Hoat dong mua sam co deu theo thoi gian khong?
+SELECT strftime('%Y-%m', timestamp) AS thang, COUNT(*) AS so_luot_mua
+FROM ratings
+GROUP BY thang
+ORDER BY thang
+```
+→ *Insight: lượt mua tăng mạnh cuối năm (9-11/2011, mùa lễ hội), nhưng tháng 12/2011 giảm mạnh KHÔNG phải do xu hướng thật mà vì dữ liệu bị cắt giữa tháng (chỉ đến 09/12/2011) — cần lưu ý khi D chia train/test theo thời gian.*
 
 ---
 
