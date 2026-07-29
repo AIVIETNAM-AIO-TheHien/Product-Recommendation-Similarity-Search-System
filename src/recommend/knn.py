@@ -66,12 +66,35 @@ class PopularityRecommender(BaseRecommender):
     name = "Popularity (baseline)"
 
     def fit(self, X):
-        # TODO(D)
-        raise NotImplementedError("D chưa làm PopularityRecommender.fit()")
+        self.X = X.tocsr()
+
+        # Đếm số người đã tương tác với từng sản phẩm
+        self.do_pho_bien = np.asarray(
+            (self.X > 0).sum(axis=0)
+        ).ravel()
+
+        # Sắp xếp sản phẩm từ phổ biến nhất xuống
+        self.xep_hang = np.argsort(-self.do_pho_bien)
+
+        return self
 
     def recommend(self, user_idx, n=10):
-        # TODO(D)
-        raise NotImplementedError("D chưa làm PopularityRecommender.recommend()")
+        da_co = self._da_tuong_tac(user_idx)
+        ket_qua = []
+
+        for item_idx in self.xep_hang:
+            item_idx = int(item_idx)
+
+            if item_idx in da_co:
+                continue
+
+            diem = float(self.do_pho_bien[item_idx])
+            ket_qua.append((item_idx, diem))
+
+            if len(ket_qua) == n:
+                break
+
+        return ket_qua
 
 
 class RandomRecommender(BaseRecommender):
@@ -87,12 +110,36 @@ class RandomRecommender(BaseRecommender):
         self.rng = np.random.default_rng(seed)
 
     def fit(self, X):
-        # TODO(D)
-        raise NotImplementedError("D chưa làm RandomRecommender.fit()")
+        self.X = X.tocsr()
+        return self
+
 
     def recommend(self, user_idx, n=10):
-        # TODO(D)
-        raise NotImplementedError("D chưa làm RandomRecommender.recommend()")
+        da_co = self._da_tuong_tac(user_idx)
+
+        tat_ca_item = np.arange(self.X.shape[1])
+
+        ung_vien = np.array([
+            item_idx
+            for item_idx in tat_ca_item
+            if item_idx not in da_co
+        ])
+
+        n_lay = min(n, len(ung_vien))
+
+        if n_lay == 0:
+            return []
+
+        da_chon = self.rng.choice(
+            ung_vien,
+            size=n_lay,
+            replace=False,
+        )
+
+        return [
+            (int(item_idx), float(n_lay - thu_hang))
+            for thu_hang, item_idx in enumerate(da_chon)
+        ]
 
 
 # =============================================================================

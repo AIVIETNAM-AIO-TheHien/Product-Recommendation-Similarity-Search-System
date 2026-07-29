@@ -1,0 +1,12 @@
+recommender,precision@10,recall@10,hitrate@10,coverage,n_users_danh_gia,nhom_tn,mode,metric,norm,k,giay
+"KNN(item_based, cosine, k=20, norm=none)",0.055,0.11702116402116403,0.4266666666666667,0.98,300,1_metric_x_scaling,item_based,cosine,none,20,0.1
+"KNN(item_based, cosine, k=20, norm=mean_center)",0.017,0.04048809523809524,0.17,0.8875,300,1_metric_x_scaling,item_based,cosine,mean_center,20,0.1
+"KNN(item_based, euclidean, k=20, norm=none)",0.05,0.10420634920634919,0.4033333333333333,0.8725,300,1_metric_x_scaling,item_based,euclidean,none,20,0.1
+"KNN(item_based, euclidean, k=20, norm=mean_center)",0.020666666666666667,0.04814814814814814,0.19666666666666666,0.58,300,1_metric_x_scaling,item_based,euclidean,mean_center,20,0.13
+"KNN(item_based, manhattan, k=20, norm=none)",0.05,0.10261507936507935,0.38,0.845,300,1_metric_x_scaling,item_based,manhattan,none,20,0.26
+"KNN(item_based, manhattan, k=20, norm=mean_center)",0.028,0.069494708994709,0.25666666666666665,0.4625,300,1_metric_x_scaling,item_based,manhattan,mean_center,20,0.29
+"KNN(item_based, cosine, k=5, norm=none)",0.06066666666666667,0.1291058201058201,0.46,0.9675,300,2_quet_k,item_based,cosine,none,5,0.12
+"KNN(item_based, cosine, k=20, norm=none)",0.055,0.11702116402116403,0.4266666666666667,0.98,300,2_quet_k,item_based,cosine,none,20,0.12
+"KNN(item_based, cosine, k=50, norm=none)",0.03933333333333334,0.08139550264550263,0.3233333333333333,0.9825,300,2_quet_k,item_based,cosine,none,50,0.11
+"KNN(user_based, cosine, k=20, norm=none)",0.051666666666666666,0.10818386243386242,0.39666666666666667,0.92,300,3_user_vs_item,user_based,cosine,none,20,0.06
+"KNN(item_based, cosine, k=20, norm=none)",0.055,0.11702116402116403,0.4266666666666667,0.98,300,3_user_vs_item,item_based,cosine,none,20,0.11
