@@ -1,0 +1,14 @@
+{
+  "status": "completed",
+  "study_name": "knn_global_temporal_cv",
+  "best_trial": 16,
+  "best_cv_precision": 0.06495321580561705,
+  "best_params": {
+    "mode": "item_based",
+    "metric": "euclidean",
+    "norm": "none",
+    "k": 5,
+    "shrinkage": 100.0
+  },
+  "message": "The locked test was evaluated only after all 30 trials completed and the best parameters were fixed."
+}

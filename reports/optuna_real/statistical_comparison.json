@@ -1,0 +1,16 @@
+{
+  "ten_a": "KNN(item_based, euclidean, k=5, norm=none)",
+  "ten_b": "Popularity (baseline)",
+  "n_users": 1935,
+  "trung_binh_a": 0.037777777777777785,
+  "trung_binh_b": 0.04186046511627907,
+  "chenh_lech": -0.004082687338501292,
+  "ci_95": [
+    -0.007361150521810553,
+    -0.0008042241551920299
+  ],
+  "t_statistic": -2.44228184338297,
+  "p_value": 0.014683744073854331,
+  "cohen_d": -0.05552074641928997,
+  "ket_luan": "KNN(item_based, euclidean, k=5, norm=none) thấp hơn Popularity (baseline) trung bình 0.0041; khác biệt có ý nghĩa thống kê (p=0.01468, d=-0.056)."
+}

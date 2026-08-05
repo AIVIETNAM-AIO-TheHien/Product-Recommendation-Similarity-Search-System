@@ -7,3 +7,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .venv/
+
+# Local Optuna storage; CSV/JSON/Markdown reports remain reviewable.
+/reports/**/optuna_study.sqlite3

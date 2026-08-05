@@ -1,0 +1,8 @@
+{
+  "mode": "item_based",
+  "metric": "cosine",
+  "norm": "none",
+  "k": 5,
+  "shrinkage": 100.0,
+  "similarity_transform": "inverse_plus_one"
+}

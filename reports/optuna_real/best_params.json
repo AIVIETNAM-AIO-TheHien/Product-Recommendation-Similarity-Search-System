@@ -1,0 +1,7 @@
+{
+  "mode": "item_based",
+  "metric": "euclidean",
+  "norm": "none",
+  "k": 5,
+  "shrinkage": 100.0
+}

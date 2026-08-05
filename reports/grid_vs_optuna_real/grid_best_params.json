@@ -1,0 +1,6 @@
+{
+  "mode": "item_based",
+  "metric": "cosine",
+  "norm": "none",
+  "k": 5
+}

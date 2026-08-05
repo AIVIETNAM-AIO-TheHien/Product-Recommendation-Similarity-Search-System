@@ -1,0 +1,19 @@
+{
+  "status": "completed",
+  "purpose": "prespecified retrospective legacy-grid comparison",
+  "grid_winner": {
+    "mode": "item_based",
+    "metric": "cosine",
+    "norm": "none",
+    "k": 5
+  },
+  "optuna_winner": {
+    "mode": "item_based",
+    "metric": "euclidean",
+    "norm": "none",
+    "k": 5,
+    "shrinkage": 100.0
+  },
+  "message": "B5 was already used by the prior Optuna finalization. No hyperparameter selection in this script uses B5.",
+  "grid_search_seconds": 2183.3266767999157
+}

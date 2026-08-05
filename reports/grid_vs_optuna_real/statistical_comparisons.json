@@ -1,0 +1,50 @@
+{
+  "grid_vs_optuna": {
+    "ten_a": "Legacy grid KNN",
+    "ten_b": "Optuna KNN",
+    "n_users": 1935,
+    "trung_binh_a": 0.032971576227390186,
+    "trung_binh_b": 0.037777777777777785,
+    "chenh_lech": -0.004806201550387597,
+    "ci_95": [
+      -0.006698856645872473,
+      -0.002913546454902721
+    ],
+    "t_statistic": -4.9802422774632,
+    "p_value": 6.914713823692256e-07,
+    "cohen_d": -0.1132165680807147,
+    "ket_luan": "Legacy grid KNN thấp hơn Optuna KNN trung bình 0.0048; khác biệt có ý nghĩa thống kê (p=6.915e-07, d=-0.113)."
+  },
+  "grid_vs_popularity": {
+    "ten_a": "Legacy grid KNN",
+    "ten_b": "Popularity",
+    "n_users": 1935,
+    "trung_binh_a": 0.032971576227390186,
+    "trung_binh_b": 0.04186046511627907,
+    "chenh_lech": -0.00888888888888889,
+    "ci_95": [
+      -0.012127827162440383,
+      -0.005649950615337398
+    ],
+    "t_statistic": -5.38226127133649,
+    "p_value": 8.249893531001995e-08,
+    "cohen_d": -0.12235572402008801,
+    "ket_luan": "Legacy grid KNN thấp hơn Popularity trung bình 0.0089; khác biệt có ý nghĩa thống kê (p=8.25e-08, d=-0.122)."
+  },
+  "optuna_vs_popularity": {
+    "ten_a": "Optuna KNN",
+    "ten_b": "Popularity",
+    "n_users": 1935,
+    "trung_binh_a": 0.037777777777777785,
+    "trung_binh_b": 0.04186046511627907,
+    "chenh_lech": -0.004082687338501292,
+    "ci_95": [
+      -0.007361150521810553,
+      -0.0008042241551920299
+    ],
+    "t_statistic": -2.44228184338297,
+    "p_value": 0.014683744073854331,
+    "cohen_d": -0.05552074641928997,
+    "ket_luan": "Optuna KNN thấp hơn Popularity trung bình 0.0041; khác biệt có ý nghĩa thống kê (p=0.01468, d=-0.056)."
+  }
+}
