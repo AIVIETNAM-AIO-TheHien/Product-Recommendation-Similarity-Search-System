@@ -165,19 +165,6 @@ Study dùng SQLite để có thể tiếp tục nếu tuning bị gián đoạn.
 sau khi `test_results.csv` đã tồn tại, tránh tiếp tục tune sau khi nhìn test.
 Khi chạy một thí nghiệm mới, dùng một thư mục `--output` mới.
 
-Ví dụ chạy study 50 trials chỉ trên CV, không mở lại B5 đã từng quan sát:
-
-```powershell
-.\.venv\Scripts\python.exe run_optuna_cv.py `
-  --data data/processed `
-  --output reports/optuna_50_cv `
-  --study-name knn_global_temporal_cv_50 `
-  --n-trials 50 `
-  --seed 42 `
-  --recommend-k 10 `
-  --tune-only
-```
-
 ### So sánh retrospective với legacy grid
 
 Sau khi Optuna đã finalize, có thể chạy đúng 20 lượt cấu hình cũ từ
@@ -194,6 +181,34 @@ Sau khi Optuna đã finalize, có thể chạy đúng 20 lượt cấu hình cũ
 So sánh ngân sách bằng nhau dùng 20 lượt × 3 fold = 60 lần fit cho mỗi phương
 pháp. Vì B5 đã được mở ở lần Optuna trước, kết quả này phải được gọi là
 **retrospective benchmark**, không phải một holdout mới chưa từng quan sát.
+
+---
+
+## Streamlit demo
+
+Dashboard đọc trực tiếp các artifact đã commit và không tự chạy lại Optuna:
+
+```powershell
+$env:PYTHONUTF8 = 1
+.\.venv\Scripts\python.exe -m pip install --force-reinstall "streamlit==1.60.0" "starlette==1.3.1"
+```
+
+Khởi động dashboard:
+
+```powershell
+$env:PYTHONUTF8 = 1
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Các màn hình chính:
+
+- **Tổng quan**: dữ liệu, 30 trials, best parameters và quy trình B1-B5.
+- **Optuna 30**: filter trial, best-so-far, leaderboard và tải CSV.
+- **Đánh giá**: temporal blocks, kết quả test B5 và so sánh Grid Search/Optuna.
+- **Lab trực tiếp**: tạo top-N bằng KNN trên B1-B4 và chạy K-Means trên dữ liệu giả.
+
+Phần tạo gợi ý cần đủ bốn file trong `data/processed/`. Nếu thiếu, dashboard
+vẫn mở được các trang report và hiển thị cảnh báo thay vì dừng toàn bộ ứng dụng.
 
 ---
 
