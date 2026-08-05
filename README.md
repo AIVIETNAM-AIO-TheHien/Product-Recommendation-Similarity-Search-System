@@ -125,6 +125,60 @@ python run_experiments.py --fake   # cả team: phải chạy hết, KNN phải 
 
 ---
 
+## Optuna + temporal CV trên dữ liệu thật
+
+`run_optuna_cv.py` dùng 5 block thời gian toàn cục và giữ mọi tương tác có cùng
+timestamp trong một block để không cắt đôi cùng giỏ hàng:
+
+- Fold 1: B1 → B2
+- Fold 2: B1+B2 → B3
+- Fold 3: B1+B2+B3 → B4
+- B5: test khóa, chỉ mở sau khi Optuna đã chốt tham số
+
+```powershell
+$env:PYTHONUTF8 = 1
+.\.venv\Scripts\python.exe tests\test_optuna_temporal_cv.py
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe run_optuna_cv.py `
+  --data data/processed `
+  --output reports/optuna_real `
+  --n-trials 30 `
+  --seed 42 `
+  --recommend-k 10
+```
+
+Kết quả được lưu trong `reports/optuna_real/`:
+
+- `cv_trials.csv`, `cv_fold_results.csv`: toàn bộ trial và từng fold
+- `best_params.json`: cấu hình được chọn trước khi mở test
+- `locked_test_marker.json`: dấu vết ngăn mở lại test sau khi đã finalize
+- `test_results.csv`, `test_knn_segments.csv`: kết quả test khóa
+- `statistical_comparison.json`: paired t-test KNN với Popularity
+- `report.md`: báo cáo tóm tắt có split, CV, test và giới hạn diễn giải
+
+Study dùng SQLite để có thể tiếp tục nếu tuning bị gián đoạn. `--resume` bị chặn
+sau khi `test_results.csv` đã tồn tại, tránh tiếp tục tune sau khi nhìn test.
+Khi chạy một thí nghiệm mới, dùng một thư mục `--output` mới.
+
+### So sánh retrospective với legacy grid
+
+Sau khi Optuna đã finalize, có thể chạy đúng 20 lượt cấu hình cũ từ
+`bang_cau_hinh(False)` trên cùng ba temporal fold:
+
+```powershell
+.\.venv\Scripts\python.exe run_legacy_grid_cv.py `
+  --data data/processed `
+  --optuna-dir reports/optuna_real `
+  --output reports/grid_vs_optuna_real `
+  --recommend-k 10
+```
+
+So sánh ngân sách bằng nhau dùng 20 lượt × 3 fold = 60 lần fit cho mỗi phương
+pháp. Vì B5 đã được mở ở lần Optuna trước, kết quả này phải được gọi là
+**retrospective benchmark**, không phải một holdout mới chưa từng quan sát.
+
+---
+
 ## Khi bí
 
 1. Đọc lại docstring — bẫy thường được nói trước ở đó
