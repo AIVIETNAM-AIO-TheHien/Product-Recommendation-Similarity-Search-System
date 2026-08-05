@@ -1,0 +1,65 @@
+{
+  "data_path": "E:\\Product reconmendation\\recsys-baitap\\data\\processed",
+  "n_users": 4074,
+  "n_items": 3145,
+  "n_interactions": 264510,
+  "implicit_binary": true,
+  "optuna_version": "4.9.0",
+  "study_name": "knn_global_temporal_cv_50",
+  "seed": 42,
+  "new_trials_requested": 50,
+  "total_trials": 50,
+  "complete_trials": 50,
+  "unique_configurations": 34,
+  "best_trial": 11,
+  "best_cv_precision": 0.0674562120803619,
+  "recommend_k": 10,
+  "search_space": {
+    "modes": [
+      "item_based",
+      "user_based"
+    ],
+    "metrics": [
+      "cosine",
+      "euclidean"
+    ],
+    "norms": [
+      "none",
+      "l2"
+    ],
+    "neighbors": [
+      5,
+      10,
+      20,
+      30,
+      50,
+      75,
+      100
+    ],
+    "shrinkage": [
+      0.0,
+      5.0,
+      10.0,
+      25.0,
+      50.0,
+      100.0
+    ],
+    "similarity_transforms": [
+      "inverse_plus_one",
+      "exp_neg"
+    ]
+  },
+  "split": {
+    "strategy": "five global timestamp-group blocks",
+    "cv_folds": [
+      "B1 -> B2",
+      "B1+B2 -> B3",
+      "B1+B2+B3 -> B4"
+    ],
+    "locked_test": "B5",
+    "dev_interactions": 211615,
+    "test_interactions": 52895
+  },
+  "tune_only": true,
+  "elapsed_seconds": 578.7443375587463
+}
