@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import scipy.sparse as sp
@@ -14,6 +15,34 @@ from src.evaluate.temporal_cv import (
     make_expanding_window_folds,
     make_global_temporal_blocks,
 )
+from run_optuna_cv import (
+    SIMILARITY_TRANSFORM_NAMES,
+    _best_config,
+    _suggest_config,
+)
+
+
+class _FakeTrial:
+    def __init__(self, selections):
+        self.selections = selections
+        self.calls = []
+
+    def suggest_categorical(self, name, choices):
+        self.calls.append(name)
+        value = self.selections.get(name, choices[0])
+        assert value in choices
+        return value
+
+
+def _search_args():
+    return SimpleNamespace(
+        modes=["item_based", "user_based"],
+        metrics=["cosine", "euclidean"],
+        norms=["none", "l2"],
+        neighbors=[5, 10],
+        shrinkage=[0.0, 100.0],
+        similarity_transforms=list(SIMILARITY_TRANSFORM_NAMES),
+    )
 
 
 def _fixture():
@@ -111,11 +140,53 @@ def test_invalid_support_is_rejected():
         raise AssertionError("Expected a support mismatch to be rejected.")
 
 
+def test_cosine_does_not_spend_a_transform_trial_parameter():
+    trial = _FakeTrial({"metric": "cosine"})
+    config = _suggest_config(trial, _search_args())
+
+    assert config["similarity_transform"] == "inverse_plus_one"
+    assert "similarity_transform" not in trial.calls
+
+
+def test_distance_metric_can_select_exp_neg_transform():
+    trial = _FakeTrial(
+        {
+            "metric": "euclidean",
+            "similarity_transform": "exp_neg",
+        }
+    )
+    config = _suggest_config(trial, _search_args())
+
+    assert config["similarity_transform"] == "exp_neg"
+    assert "similarity_transform" in trial.calls
+    assert "negative" not in SIMILARITY_TRANSFORM_NAMES
+
+
+def test_legacy_trial_defaults_to_inverse_transform():
+    study = SimpleNamespace(
+        best_trial=SimpleNamespace(
+            params={
+                "mode": "item_based",
+                "metric": "euclidean",
+                "norm": "none",
+                "neighbors": 5,
+                "shrinkage": 100.0,
+            }
+        )
+    )
+
+    config = _best_config(study)
+    assert config["similarity_transform"] == "inverse_plus_one"
+
+
 def main():
     test_timestamp_ties_stay_together_and_blocks_are_exhaustive()
     test_expanding_folds_never_touch_locked_test()
     test_cold_start_users_are_counted_without_future_backfill()
     test_invalid_support_is_rejected()
+    test_cosine_does_not_spend_a_transform_trial_parameter()
+    test_distance_metric_can_select_exp_neg_transform()
+    test_legacy_trial_defaults_to_inverse_transform()
     print("PASS: temporal blocks, locked test, and cold-start accounting")
 
 

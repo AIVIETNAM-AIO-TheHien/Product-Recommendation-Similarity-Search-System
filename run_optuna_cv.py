@@ -44,6 +44,7 @@ DEFAULT_SHRINKAGE = [0.0, 5.0, 10.0, 25.0, 50.0, 100.0]
 METRIC_NAMES = ("cosine", "euclidean", "manhattan")
 MODE_NAMES = ("item_based", "user_based")
 NORM_NAMES = ("none", "l2")
+SIMILARITY_TRANSFORM_NAMES = ("inverse_plus_one", "exp_neg")
 
 
 def _parse_args():
@@ -116,6 +117,17 @@ def _parse_args():
         default=DEFAULT_SHRINKAGE,
     )
     parser.add_argument(
+        "--similarity-transforms",
+        nargs="+",
+        choices=SIMILARITY_TRANSFORM_NAMES,
+        default=list(SIMILARITY_TRANSFORM_NAMES),
+        help=(
+            "distance-to-similarity transforms searched for Euclidean and "
+            "Manhattan; cosine always uses inverse_plus_one as a stable "
+            "placeholder because it is already a similarity"
+        ),
+    )
+    parser.add_argument(
         "--study-name",
         default="knn_global_temporal_cv",
     )
@@ -147,6 +159,9 @@ def _parse_args():
     args.norms = list(dict.fromkeys(args.norms))
     args.neighbors = list(dict.fromkeys(args.neighbors))
     args.shrinkage = list(dict.fromkeys(args.shrinkage))
+    args.similarity_transforms = list(
+        dict.fromkeys(args.similarity_transforms)
+    )
     return args
 
 
@@ -252,15 +267,24 @@ def _block_summary(blocks):
 
 
 def _suggest_config(trial, args):
+    metric = trial.suggest_categorical("metric", args.metrics)
+    similarity_transform = "inverse_plus_one"
+    if metric != "cosine":
+        similarity_transform = trial.suggest_categorical(
+            "similarity_transform",
+            args.similarity_transforms,
+        )
+
     return {
         "mode": trial.suggest_categorical("mode", args.modes),
-        "metric": trial.suggest_categorical("metric", args.metrics),
+        "metric": metric,
         "norm": trial.suggest_categorical("norm", args.norms),
         "k": trial.suggest_categorical("neighbors", args.neighbors),
         "shrinkage": trial.suggest_categorical(
             "shrinkage",
             args.shrinkage,
         ),
+        "similarity_transform": similarity_transform,
     }
 
 
@@ -342,6 +366,10 @@ def _study_frames(study, n_folds):
             "norm": trial.params.get("norm"),
             "neighbors": trial.params.get("neighbors"),
             "shrinkage": trial.params.get("shrinkage"),
+            "similarity_transform": trial.params.get(
+                "similarity_transform",
+                "inverse_plus_one",
+            ),
             "mean_precision": trial.user_attrs.get("mean_precision"),
             "std_precision": trial.user_attrs.get("std_precision"),
             "mean_recall": trial.user_attrs.get("mean_recall"),
@@ -387,6 +415,10 @@ def _best_config(study):
         "norm": params["norm"],
         "k": int(params["neighbors"]),
         "shrinkage": float(params["shrinkage"]),
+        "similarity_transform": params.get(
+            "similarity_transform",
+            "inverse_plus_one",
+        ),
     }
 
 
@@ -522,6 +554,12 @@ def _write_cv_report(
             "dataset is implicit binary feedback; mean-centering would turn "
             "every observed value into zero."
         ),
+        (
+            "- Euclidean and Manhattan search the configured "
+            "`similarity_transform` values. Cosine is already a similarity, "
+            "so its effective transform is fixed to `inverse_plus_one` and "
+            "does not consume a redundant Optuna parameter."
+        ),
         "",
         "## Best trial by fold",
         "",
@@ -579,10 +617,19 @@ def _write_final_report(
         "norm",
         "neighbors",
         "shrinkage",
+        "similarity_transform",
     )
     unique_configs = len(
         {
-            tuple(trial.params.get(name) for name in parameter_names)
+            tuple(
+                trial.params.get(
+                    name,
+                    "inverse_plus_one"
+                    if name == "similarity_transform"
+                    else None,
+                )
+                for name in parameter_names
+            )
             for trial in study.trials
             if trial.state == optuna.trial.TrialState.COMPLETE
         }
@@ -784,6 +831,7 @@ def main():
                     "norm",
                     "neighbors",
                     "shrinkage",
+                    "similarity_transform",
                 ]
             ).shape[0]
         ),
@@ -796,6 +844,7 @@ def main():
             "norms": args.norms,
             "neighbors": args.neighbors,
             "shrinkage": args.shrinkage,
+            "similarity_transforms": args.similarity_transforms,
         },
         "split": {
             "strategy": "five global timestamp-group blocks",

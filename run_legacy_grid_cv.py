@@ -34,6 +34,14 @@ from src.recommend.knn import (
 
 
 CONFIG_COLUMNS = ("mode", "metric", "norm", "k")
+OPTUNA_CONFIG_COLUMNS = (
+    "mode",
+    "metric",
+    "norm",
+    "neighbors",
+    "shrinkage",
+    "similarity_transform",
+)
 
 
 def _parse_args():
@@ -269,6 +277,8 @@ def _evaluate_test_models(
 
 def _load_optuna_comparison(optuna_dir, grid_budget):
     trials = pd.read_csv(optuna_dir / "cv_trials.csv")
+    if "similarity_transform" not in trials:
+        trials["similarity_transform"] = "inverse_plus_one"
     complete = trials[trials["state"] == "COMPLETE"].copy()
     equal_budget = complete[complete["trial"] < grid_budget].copy()
     if len(equal_budget) != grid_budget:
@@ -282,6 +292,10 @@ def _load_optuna_comparison(optuna_dir, grid_budget):
     optuna_config = json.loads(
         (optuna_dir / "best_params.json").read_text(encoding="utf-8")
     )
+    optuna_config.setdefault(
+        "similarity_transform",
+        "inverse_plus_one",
+    )
     if int(equal_winner["trial"]) != int(full_winner["trial"]):
         raise ValueError(
             "The final Optuna winner was not available within the legacy "
@@ -290,10 +304,10 @@ def _load_optuna_comparison(optuna_dir, grid_budget):
         )
 
     unique_equal = equal_budget[
-        ["mode", "metric", "norm", "neighbors", "shrinkage"]
+        list(OPTUNA_CONFIG_COLUMNS)
     ].drop_duplicates().shape[0]
     unique_full = complete[
-        ["mode", "metric", "norm", "neighbors", "shrinkage"]
+        list(OPTUNA_CONFIG_COLUMNS)
     ].drop_duplicates().shape[0]
     return {
         "trials": complete,
@@ -368,10 +382,10 @@ def _comparison_frame(
                 ),
             },
             {
-                "method": "optuna_all_30",
-                "scheduled_evaluations": 30,
+                "method": f"optuna_all_{len(optuna_trials)}",
+                "scheduled_evaluations": len(optuna_trials),
                 "unique_configurations": optuna_info["unique_full"],
-                "cv_fits": 90,
+                "cv_fits": len(optuna_trials) * 3,
                 "best_cv_precision": float(
                     optuna_info["full_winner"]["objective"]
                 ),

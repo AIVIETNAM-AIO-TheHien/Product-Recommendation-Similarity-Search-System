@@ -135,6 +135,11 @@ timestamp trong một block để không cắt đôi cùng giỏ hàng:
 - Fold 3: B1+B2+B3 → B4
 - B5: test khóa, chỉ mở sau khi Optuna đã chốt tham số
 
+Với Euclidean/Manhattan, Optuna còn chọn giữa hai cách đổi khoảng cách thành độ
+giống là `inverse_plus_one` và `exp_neg`. Cosine vốn đã là độ tương đồng nên
+không tạo thêm một tham số transform dư thừa. Transform `negative` không được
+đưa vào search vì KNN hiện chỉ dùng trọng số không âm.
+
 ```powershell
 $env:PYTHONUTF8 = 1
 .\.venv\Scripts\python.exe tests\test_optuna_temporal_cv.py
@@ -159,6 +164,19 @@ Kết quả được lưu trong `reports/optuna_real/`:
 Study dùng SQLite để có thể tiếp tục nếu tuning bị gián đoạn. `--resume` bị chặn
 sau khi `test_results.csv` đã tồn tại, tránh tiếp tục tune sau khi nhìn test.
 Khi chạy một thí nghiệm mới, dùng một thư mục `--output` mới.
+
+Ví dụ chạy study 50 trials chỉ trên CV, không mở lại B5 đã từng quan sát:
+
+```powershell
+.\.venv\Scripts\python.exe run_optuna_cv.py `
+  --data data/processed `
+  --output reports/optuna_50_cv `
+  --study-name knn_global_temporal_cv_50 `
+  --n-trials 50 `
+  --seed 42 `
+  --recommend-k 10 `
+  --tune-only
+```
 
 ### So sánh retrospective với legacy grid
 
