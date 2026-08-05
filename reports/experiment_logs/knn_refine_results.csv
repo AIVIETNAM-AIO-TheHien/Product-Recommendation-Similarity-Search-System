@@ -1,0 +1,26 @@
+name,model,mode,metric,norm,shrinkage,k_neighbors,precision@10,recall@10,hitrate@10,coverage,n_users_danh_gia
+Popularity,Popularity,-,-,-,0.0,0,0.021232204221894944,0.029390509667505157,0.18581246931762396,0.015262321144674086,4074
+"KNN(item_based, cosine, k=3, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,10.0,3,0.04216985763377516,0.06885842619406647,0.3132056946489936,0.7065182829888712,4074
+"KNN(item_based, cosine, k=5, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,10.0,5,0.04582719685812469,0.08415481760507246,0.3286696121747668,0.6858505564387918,4074
+"KNN(item_based, cosine, k=7, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,10.0,7,0.04486990672557683,0.08872182659189025,0.3225331369661267,0.6394276629570748,4074
+"KNN(item_based, cosine, k=3, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,20.0,3,0.04329896907216494,0.06959028727759305,0.31909671084928815,0.6925278219395866,4074
+"KNN(item_based, cosine, k=5, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,20.0,5,0.046121747668139416,0.08294450896951701,0.3318605792832597,0.6661367249602543,4074
+"KNN(item_based, cosine, k=7, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,20.0,7,0.04563082965144821,0.08916439814021042,0.32621502209131076,0.6298887122416534,4074
+"KNN(item_based, cosine, k=3, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,30.0,3,0.042145311732940595,0.06795055962470688,0.31394207167403043,0.685214626391097,4074
+"KNN(item_based, cosine, k=5, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,30.0,5,0.04646539027982327,0.08319427598063471,0.3338242513500245,0.6626391096979333,4074
+"KNN(item_based, cosine, k=7, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,30.0,7,0.04617083946980854,0.08965576296729426,0.32965144820814923,0.6209856915739269,4074
+"KNN(item_based, cosine, k=3, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,40.0,3,0.04197349042709867,0.06764429081214438,0.31516936671575846,0.682670906200318,4074
+"KNN(item_based, cosine, k=5, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,40.0,5,0.046710849288168876,0.0832872536659099,0.33505154639175255,0.6537360890302066,4074
+"KNN(item_based, cosine, k=7, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,item_based,cosine,none,40.0,7,0.04653902798232695,0.08997252442717811,0.3289150711831124,0.6178060413354531,4074
+"KNN(user_based, cosine, k=3, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,10.0,3,0.016593028964162985,0.03424140200698549,0.13107511045655376,0.7926868044515103,4074
+"KNN(user_based, cosine, k=5, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,10.0,5,0.012665684830633286,0.03130929405003264,0.10014727540500737,0.7723370429252783,4074
+"KNN(user_based, cosine, k=7, norm=none, shrinkage=10.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,10.0,7,0.011168384879725086,0.027185084975742985,0.09180166912125676,0.7688394276629571,4074
+"KNN(user_based, cosine, k=3, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,20.0,3,0.014285714285714287,0.0327745488516328,0.1134020618556701,0.7844197138314786,4074
+"KNN(user_based, cosine, k=5, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,20.0,5,0.010947471772214043,0.027526369444434318,0.08811978399607266,0.7755166931637519,4074
+"KNN(user_based, cosine, k=7, norm=none, shrinkage=20.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,20.0,7,0.009204712812960236,0.02399015966825695,0.07731958762886598,0.7678855325914149,4074
+"KNN(user_based, cosine, k=3, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,30.0,3,0.013622974963181149,0.03196660290020834,0.1094747177221404,0.7828298887122417,4074
+"KNN(user_based, cosine, k=5, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,30.0,5,0.010284732449680903,0.026278894838359237,0.08541973490427099,0.7682034976152623,4074
+"KNN(user_based, cosine, k=7, norm=none, shrinkage=30.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,30.0,7,0.008836524300441826,0.022680746063218942,0.07461953853706431,0.7688394276629571,4074
+"KNN(user_based, cosine, k=3, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,40.0,3,0.013230240549828179,0.03137766406698513,0.1053019145802651,0.7796502384737679,4074
+"KNN(user_based, cosine, k=5, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,40.0,5,0.010063819342169858,0.026214583769439925,0.08370152184585174,0.762798092209857,4074
+"KNN(user_based, cosine, k=7, norm=none, shrinkage=40.0, transform=inverse_plus_one)",KNN,user_based,cosine,none,40.0,7,0.008689248895434463,0.02166133939781701,0.07265586647029947,0.7688394276629571,4074

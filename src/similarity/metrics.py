@@ -1,17 +1,6 @@
 """
-Đo độ giống nhau giữa các vector.   ==> BÀI CỦA THÀNH VIÊN B <==
-
-Bám sát Module 02: Linear Algebra + Numpy vectorization/broadcasting.
-
-QUY TẮC:
-  - Tự viết công thức. KHÔNG import sklearn ở file này.
-  - Viết xong chạy: python tests/test_metrics.py
-    Test sẽ so kết quả của bạn với sklearn. Pass hết = bạn viết đúng.
-  - KHÔNG dùng vòng lặp for lồng nhau. Phải vectorize.
-    (Nếu code bạn có `for i in range(n): for j in range(m):` -> làm lại)
-
-CÁCH LÀM: đọc docstring -> viết code thay chỗ `raise NotImplementedError` -> chạy test.
-Test đỏ thì đọc thông báo lỗi, sửa, chạy lại. Test xanh hết là xong.
+Đo độ giống nhau giữa các vector dựa trên Numpy.
+Cung cấp các hàm chuẩn hóa và đo khoảng cách/độ tương đồng.
 """
 
 import numpy as np
@@ -50,36 +39,18 @@ def _validate_pair(X, Y):
 
 
 # =============================================================================
-# BÀI 1 — CHUẨN HÓA DỮ LIỆU
+# CHUẨN HÓA DỮ LIỆU
 # =============================================================================
-# Vì sao cần: KNN dựa trên khoảng cách. Cột "giá" (0 - 10.000.000) sẽ nuốt chửng
-# cột "điểm đánh giá" (1 - 5) nếu không đưa chúng về cùng thang đo.
-# Thí nghiệm "có scaling vs không scaling" là kết luận chính trong báo cáo của bạn.
 
 def normalize(X, method="none"):
     """
-    X      : ndarray (n, d)
-    method : "none" | "minmax" | "zscore" | "mean_center" | "l2"
-    Trả về : ndarray (n, d)
+    Chuẩn hóa ma trận dữ liệu X theo phương pháp chỉ định.
 
-    GỢI Ý TỪNG CÁCH:
+    Tham số:
+    - X: ndarray (n, d)
+    - method: "none" | "minmax" | "zscore" | "mean_center" | "l2"
 
-    "minmax"  -> (X - min_cột) / (max_cột - min_cột), kết quả trong [0, 1]
-                 BẪY: cột nào có max == min thì chia cho 0 -> phải xử lý.
-                 Dùng X.min(axis=0, keepdims=True) để giữ shape (1, d) cho broadcasting.
-
-    "zscore"  -> (X - trung_bình_cột) / độ_lệch_chuẩn_cột
-                 BẪY: cột có std == 0 -> chia 0.
-
-    "mean_center" -> trừ đi điểm TRUNG BÌNH CỦA TỪNG NGƯỜI (axis=1, không phải axis=0).
-                 Mục đích: khử thói quen chấm điểm. Người hào phóng chấm toàn 4-5,
-                 người khắt khe chấm toàn 2-3. Trừ đi trung bình của họ -> so sánh công bằng.
-                 BẪY LỚN NHẤT: ô = 0 nghĩa là "CHƯA đánh giá", KHÔNG phải "ghét".
-                 -> chỉ tính trung bình trên ô khác 0, và ô trống phải GIỮ NGUYÊN 0.
-                 Gợi ý: mask = X != 0, rồi np.where(mask, X - mu, 0.0)
-
-    "l2"      -> chia mỗi HÀNG cho độ dài của nó -> mọi vector có độ dài 1.
-                 Dùng np.linalg.norm(X, axis=1, keepdims=True)
+    Trả về: ndarray (n, d) đã được chuẩn hóa.
     """
     X = _as_float_matrix(X, "X")
 
@@ -122,41 +93,19 @@ def normalize(X, method="none"):
 
 
 # =============================================================================
-# BÀI 2 — BA CÔNG THỨC ĐO
+# CÁC CÔNG THỨC ĐO KHOẢNG CÁCH VÀ ĐỘ TƯƠNG ĐỒNG
 # =============================================================================
 
 def euclidean_distance(X, Y):
     """
-    Khoảng cách Euclid — "đường chim bay".
-        d(x, y) = sqrt( Σ_i (x_i - y_i)² )
+    Tính khoảng cách Euclid giữa hai tập vector.
 
-    X : (n, d),  Y : (m, d)   ->   trả về (n, m), ô [i][j] = d(X[i], Y[j])
-    ==> SỐ CÀNG NHỎ = CÀNG GIỐNG <==
+    Tham số:
+    - X: ndarray (n, d)
+    - Y: ndarray (m, d)
 
-    ĐÂY LÀ BÀI KHÓ NHẤT VÀ ĐÁNG GIÁ NHẤT CỦA BẠN.
-
-    Cách ngây thơ (ĐỪNG LÀM):
-        for i in range(n):
-            for j in range(m):
-                out[i,j] = np.sqrt(np.sum((X[i] - Y[j])**2))
-        -> với 6.000 x 6.000 sẽ chạy vài phút. Không chấp nhận được.
-
-    Cách đúng — khai triển đẳng thức đại số tuyến tính:
-        ||x - y||²  =  (x - y)·(x - y)
-                    =  x·x - 2·x·y + y·y
-                    =  ||x||² + ||y||² - 2·x·y
-
-    Nghĩa là:
-        - ||x||² cho mọi x  ->  np.sum(X**2, axis=1)          shape (n,)
-        - ||y||² cho mọi y  ->  np.sum(Y**2, axis=1)          shape (m,)
-        - x·y cho mọi cặp   ->  X @ Y.T                       shape (n, m)  <- MỘT phép nhân ma trận!
-        - cộng lại bằng broadcasting: reshape (n,) -> (n,1) và (m,) -> (1,m)
-          rồi (n,1) + (1,m) tự bung thành (n,m)
-
-    BẪY: sai số dấu phẩy động có thể làm d² ra -1e-15 (số âm cực nhỏ),
-         np.sqrt(số âm) -> NaN. Phải chặn: np.maximum(d2, 0) trước khi sqrt.
-
-    Viết xong, ĐO THỜI GIAN cả 2 cách rồi ghi vào báo cáo — con số này rất ấn tượng.
+    Trả về:
+    - ndarray (n, m), ô [i][j] chứa khoảng cách Euclid giữa X[i] và Y[j].
     """
     X, Y = _validate_pair(X, Y)
 
@@ -171,23 +120,14 @@ def euclidean_distance(X, Y):
 
 def manhattan_distance(X, Y):
     """
-    Khoảng cách Manhattan — "đi theo ô bàn cờ".
-        d(x, y) = Σ_i |x_i - y_i|
+    Tính khoảng cách Manhattan giữa hai tập vector.
 
-    ==> SỐ CÀNG NHỎ = CÀNG GIỐNG <==
+    Tham số:
+    - X: ndarray (n, d)
+    - Y: ndarray (m, d)
 
-    GỢI Ý: không có mẹo nhân ma trận như Euclid (vì trị tuyệt đối không khai triển được).
-    Phải dùng broadcasting 3 chiều:
-        X[:, None, :]  -> (n, 1, d)
-        Y[None, :, :]  -> (1, m, d)
-        hiệu           -> (n, m, d)   rồi np.abs(...).sum(axis=2) -> (n, m)
-
-    BẪY RAM: mảng (n, m, d) với 6000 x 6000 x 3700 = 133 tỷ ô = ~1 TB. Nổ máy.
-    -> phải CHIA LÔ: xử lý mỗi lần vài trăm hàng của X.
-       Gợi ý: chunk = max(1, int(5e7 // (m * d)))  rồi for s in range(0, n, chunk)
-
-    Đây là bài học đáng viết vào báo cáo: cùng một công thức toán, nhưng
-    Euclid vectorize được nhờ đại số, Manhattan thì không -> chậm hơn hẳn.
+    Trả về:
+    - ndarray (n, m), ô [i][j] chứa khoảng cách Manhattan giữa X[i] và Y[j].
     """
     X, Y = _validate_pair(X, Y)
     n_rows, n_features = X.shape
@@ -215,22 +155,14 @@ def manhattan_distance(X, Y):
 
 def cosine_similarity(X, Y):
     """
-    Độ tương đồng Cosine — góc giữa hai vector.
-        cos(x, y) = (x · y) / (||x|| · ||y||)
+    Tính độ tương đồng Cosine giữa hai tập vector.
 
-    ==> SỐ CÀNG LỚN = CÀNG GIỐNG (ngược chiều 2 hàm trên!) <==   Giá trị trong [-1, 1]
+    Tham số:
+    - X: ndarray (n, d)
+    - Y: ndarray (m, d)
 
-    GỢI Ý: chuẩn hóa mỗi hàng về độ dài 1 trước, rồi Xn @ Yn.T là xong.
-    BẪY: người dùng chưa đánh giá gì -> vector toàn 0 -> ||x|| = 0 -> chia 0 -> NaN.
-         Phải xử lý (gán norm = 1 cho các vector 0).
-
-    ĐIỀU ĐÁNG VIẾT VÀO BÁO CÁO:
-      Cosine BỎ QUA ĐỘ LỚN, chỉ quan tâm HƯỚNG.
-      Người A chấm [5,4,5], người B chấm [2,1,2]:
-        - Cosine  -> "rất giống" (cùng gu, chỉ khác thói quen chấm điểm)
-        - Euclid  -> "rất khác"
-      Với recommendation thì cosine thường hợp lý hơn vì lý do này.
-      NHƯNG: đừng tin lời tôi. Chạy thí nghiệm, xem số liệu nói gì, rồi mới kết luận.
+    Trả về:
+    - ndarray (n, m), ô [i][j] chứa độ tương đồng Cosine giữa X[i] và Y[j].
     """
     X, Y = _validate_pair(X, Y)
 
@@ -251,35 +183,30 @@ def cosine_similarity(X, Y):
 
 
 # =============================================================================
-# BÀI 3 — HÀM DUY NHẤT MÀ C ĐƯỢC GỌI
+# HÀM LẤY ĐỘ TƯƠNG ĐỒNG TỔNG HỢP
 # =============================================================================
 
-def get_similarity(X, Y=None, metric="cosine"):
+def get_similarity(X, Y=None, metric="cosine", transform="inverse_plus_one"):
     """
-    ==> C CHỈ ĐƯỢC GỌI HÀM NÀY. <==
+    Tính độ tương đồng/khoảng cách giữa hai tập vector và chuyển đổi để luôn trả về độ tương đồng (giá trị lớn = giống nhau).
 
-    VÌ SAO CẦN HÀM NÀY (đọc kỹ, đây là bẫy giết chết đồ án):
-      Euclid/Manhattan là KHOẢNG CÁCH  -> nhỏ = giống
-      Cosine là ĐỘ TƯƠNG ĐỒNG          -> lớn = giống
-      Dùng lẫn lộn = code CHẠY BÌNH THƯỜNG, KHÔNG BÁO LỖI, chỉ ra kết quả tệ.
-      Debug loại này mất cả tuần.
+    Tham số:
+    - X, Y: matrix hoặc sparse matrix
+    - metric: "euclidean" | "manhattan" | "cosine"
+    - transform: "inverse_plus_one" | "exp_neg" | "negative"
 
-    -> Hàm này đổi chiều để LUÔN LUÔN: số càng LỚN = càng GIỐNG.
-
-    GỢI Ý:
-      - Y is None  -> Y = X
-      - X là sparse -> đổi sang dense (sp.issparse(X) rồi X.toarray())
-      - cosine     -> trả thẳng, đã đúng chiều
-      - euclidean/manhattan -> đổi chiều bằng  1 / (1 + d)
-        Vì sao công thức này: d = 0 -> ra 1.0 (giống hệt). d -> ∞ -> ra ~0.
-        Luôn dương, không bao giờ chia 0. Đơn điệu giảm theo d.
-        (Có cách khác: -d, hoặc exp(-d). Thử xem cách nào cho kết quả tốt hơn
-         -> đây là một thí nghiệm nhỏ đáng ghi vào log.)
+    Trả về: ndarray (n, m)
     """
     if metric not in AVAILABLE_METRICS:
         raise ValueError(
             f"Unknown similarity metric {metric!r}. "
             f"Available metrics: {', '.join(AVAILABLE_METRICS)}."
+        )
+
+    if transform not in AVAILABLE_TRANSFORMS:
+        raise ValueError(
+            f"Unknown transform {transform!r}. "
+            f"Available transforms: {', '.join(AVAILABLE_TRANSFORMS)}."
         )
 
     X_dense = X.toarray() if sp.issparse(X) else X
@@ -290,12 +217,21 @@ def get_similarity(X, Y=None, metric="cosine"):
 
     if metric == "cosine":
         return cosine_similarity(X_dense, Y_dense)
+
     if metric == "euclidean":
         distances = euclidean_distance(X_dense, Y_dense)
     else:  # metric == "manhattan"
         distances = manhattan_distance(X_dense, Y_dense)
-    return 1.0 / (1.0 + distances)
+
+    if transform == "inverse_plus_one":
+        return 1.0 / (1.0 + distances)
+    if transform == "exp_neg":
+        return np.exp(-distances)
+    if transform == "negative":
+        return -distances
+    raise ValueError(f"Unsupported transform: {transform}")
 
 
 AVAILABLE_METRICS = ["euclidean", "manhattan", "cosine"]
 AVAILABLE_NORMALIZERS = ["none", "minmax", "zscore", "mean_center", "l2"]
+AVAILABLE_TRANSFORMS = ["inverse_plus_one", "exp_neg", "negative"]

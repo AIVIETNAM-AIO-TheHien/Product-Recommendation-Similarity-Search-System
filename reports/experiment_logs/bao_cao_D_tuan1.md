@@ -201,21 +201,22 @@ Các script dưới đây được chạy lại bằng `.venv` trên mã nguồn
 
 | File kiểm tra | Nội dung | Kết quả |
 |---|---|---|
-| [`test_baseline.py`](../tests/test_baseline_fakedata/test_baseline.py) | Split và top-10 của Random/Popularity | PASS |
-| [`test_lay_do_thich.py`](../tests/test_baseline_fakedata/test_lay_do_thich.py) | Lọc item thích theo rating ≥ 4 | PASS |
-| [`test_evaluate_baselines.py`](../tests/test_baseline_fakedata/test_evaluate_baselines.py) | Precision/Recall/HitRate/Coverage của baseline | PASS |
-| [`test_knn_validation.py`](../tests/test_baseline_fakedata/test_knn_validation.py) | KNN chạy qua hệ thống đánh giá | PASS; KNN item-based k=20 tăng 215.38% so với Popularity trên validation |
-| [`run_knn_grid.py`](../tests/test_baseline_fakedata/run_knn_grid.py) | Grid search 48 cấu hình | PASS; thắng: user-based/cosine/k=10 |
-| [`test_statistics.py`](../tests/test_baseline_fakedata/test_statistics.py) | Khoảng tin cậy, paired t-test, Cohen's d bằng mẫu kiểm tra | PASS |
-| [`test_statistics_models.py`](../tests/test_baseline_fakedata/test_statistics_models.py) | Paired t-test trên 94 user validation | PASS; `p = 9.291 × 10⁻⁸` |
-| [`run_final_fake_test.py`](../tests/test_baseline_fakedata/run_final_fake_test.py) | Fit train+validation và chạy test | PASS về tích hợp |
-| [`demo_fake_recommender.ipynb`](../notebooks/demo_fake_recommender.ipynb) | Demo top-to-bottom và gợi ý cho user cụ thể | 8/8 code cell chạy, 0 lỗi |
+| [`test_baseline.py`](../../tests/test_baseline.py) | Split và top-10 của Random/Popularity | PASS |
+| [`test_lay_do_thich.py`](../../tests/test_lay_do_thich.py) | Lọc item thích theo rating ≥ 4 | PASS |
+| [`test_evaluate_baselines.py`](../../tests/test_evaluate_baselines.py) | Precision/Recall/HitRate/Coverage của baseline | PASS |
+| [`test_knn_validation.py`](../../tests/test_knn_validation.py) | KNN chạy qua hệ thống đánh giá | PASS; KNN item-based k=20 tăng 215.38% so với Popularity trên validation |
+| [`run_knn_grid.py`](../../scripts/run_knn_grid.py) | Grid search 48 cấu hình | PASS; thắng: user-based/cosine/k=10 |
+| [`test_statistics.py`](../../tests/test_statistics.py) | Khoảng tin cậy, paired t-test, Cohen's d bằng mẫu kiểm tra | PASS |
+| [`test_statistics_models.py`](../../tests/test_statistics_models.py) | Paired t-test trên 94 user validation | PASS; `p = 9.291 × 10⁻⁸` |
+| [`run_final_fake_test.py`](../../scripts/run_final_fake_test.py) | Fit train+validation và chạy test | PASS về tích hợp |
+| [`03_demo_fake.ipynb`](../../notebooks/03_demo_fake.ipynb) | Demo top-to-bottom và gợi ý cho user cụ thể | 8/8 code cell chạy, 0 lỗi |
 
-Lệnh chạy lại các script sau khi chúng được đặt trong thư mục con:
+Lệnh chạy lại các script:
 
 ```powershell
 $env:PYTHONUTF8 = "1"
-.\.venv\Scripts\python.exe .\tests\test_baseline_fakedata\run_knn_grid.py
+python tests\test_baseline.py
+python scripts\run_knn_grid.py
 ```
 
 Các test tự thêm root repository vào `sys.path`, nên có thể chạy trực tiếp từ thư mục gốc của dự án.

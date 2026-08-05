@@ -57,6 +57,14 @@ def test_get_similarity_luon_cang_lon_cang_giong():
                 f"[{metric}] chính nó không phải giống nhất -> SAI CHIỀU"
 
 
+def test_get_similarity_supports_exp_neg_transform():
+    """Transform exp(-d) phải chuyển khoảng cách thành độ giống đúng chiều."""
+    X = np.array([[1.0, 0.0], [0.0, 1.0]])
+    S = get_similarity(X, X, metric="euclidean", transform="exp_neg")
+    np.testing.assert_allclose(np.diag(S), 1.0)
+    np.testing.assert_allclose(S[0, 1], np.exp(-np.sqrt(2.0)))
+
+
 def test_normalize():
     Xm = normalize(X, "minmax")
     assert Xm.min() >= -1e-9 and Xm.max() <= 1 + 1e-9

@@ -1,12 +1,5 @@
 """
-Đánh giá: "hệ thống có tốt không, tốt đến mức nào".   ==> BÀI CỦA THÀNH VIÊN D <==
-
-Bám sát Module 02: Statistics (thống kê mô tả, confidence interval, hypothesis testing).
-
-TIN VUI CHO BẠN: bạn KHÔNG phải chờ C.
-Cả 3 recommender cùng interface, nên bạn viết evaluate() rồi test ngay bằng
-RandomRecommender và PopularityRecommender của chính bạn. Tuần 1 xong khung.
-Tuần 2 C nộp KNN thì chỉ việc cắm vào, không sửa gì.
+Module chứa các hàm đánh giá recommender systems.
 """
 
 import numpy as np
@@ -23,10 +16,17 @@ def train_val_test_split_temporal(
     test_ratio=0.2,
 ):
     """
-    Chia tương tác của từng user theo thời gian:
-    - 60% cũ nhất: train
-    - 20% tiếp theo: validation
-    - 20% mới nhất: test
+    Chia tương tác của user thành tập train, validation và test theo thời gian.
+
+    Args:
+        X (scipy.sparse): Ma trận user-item.
+        T (scipy.sparse): Ma trận timestamp tương ứng.
+        train_ratio (float): Tỷ lệ dữ liệu train.
+        val_ratio (float): Tỷ lệ dữ liệu validation.
+        test_ratio (float): Tỷ lệ dữ liệu test.
+
+    Returns:
+        tuple: Ba ma trận (X_train, X_val, X_test).
     """
     if not np.isclose(train_ratio + val_ratio + test_ratio, 1.0):
         raise ValueError("Tổng ba tỷ lệ phải bằng 1.")
@@ -105,10 +105,15 @@ def train_val_test_split_temporal(
 
 def lay_do_thich(X_test, u, nguong=None):
     """
-    Trả về tập item user thực sự thích trong validation/test.
+    Trả về tập hợp item user thực sự thích.
 
-    nguong=None: mọi tương tác đều tính là thích.
-    nguong=4.0: chỉ rating >= 4 mới tính là thích.
+    Args:
+        X_test (scipy.sparse): Ma trận validation/test.
+        u (int): Index của user.
+        nguong (float, optional): Ngưỡng rating tối thiểu để coi là thích.
+
+    Returns:
+        set: Tập hợp các item index user thích.
     """
     hang = X_test.getrow(u)
 
@@ -126,6 +131,19 @@ def danh_gia(
     nguong=None,
     tra_ve_tung_nguoi=False,
 ):
+    """
+    Đánh giá mô hình recommender.
+
+    Args:
+        rec: Recommender model.
+        X_test (scipy.sparse): Ma trận test.
+        k (int): Số lượng gợi ý.
+        nguong (float, optional): Ngưỡng thích.
+        tra_ve_tung_nguoi (bool): Trả về kết quả từng user.
+
+    Returns:
+        dict: Các metrics đánh giá.
+    """
     precision_tung_nguoi = []
     recall_tung_nguoi = []
     hit_tung_nguoi = []
@@ -211,6 +229,13 @@ def danh_gia(
 def khoang_tin_cay(mau, muc=0.95):
     """
     Tính khoảng tin cậy cho giá trị trung bình.
+
+    Args:
+        mau (array-like): Mẫu dữ liệu.
+        muc (float): Mức độ tin cậy.
+
+    Returns:
+        tuple: (cận dưới, cận trên) của khoảng tin cậy.
     """
     mau = np.asarray(mau, dtype=float).ravel()
 
@@ -247,7 +272,16 @@ def so_sanh_hai_mo_hinh(
     ten_b="Mô hình B",
 ):
     """
-    So sánh Precision từng user của hai mô hình.
+    Kiểm định thống kê so sánh kết quả của hai mô hình.
+
+    Args:
+        p_a (array-like): Kết quả mô hình A.
+        p_b (array-like): Kết quả mô hình B.
+        ten_a (str): Tên mô hình A.
+        ten_b (str): Tên mô hình B.
+
+    Returns:
+        dict: Kết quả kiểm định thống kê.
     """
     p_a = np.asarray(p_a, dtype=float).ravel()
     p_b = np.asarray(p_b, dtype=float).ravel()
@@ -342,11 +376,18 @@ def phan_tich_loi(
     n_nhom=4,
 ):
     """
-    Chia user theo lượng dữ liệu train và đo chất lượng gợi ý từng nhóm.
+    Phân tích hiệu suất theo nhóm số lượng tương tác train của user.
 
-    Nhóm 1 là các user có ít tương tác train nhất; nhóm cuối là các user
-    có nhiều tương tác nhất. Cách chia theo phân vị giúp số user giữa các
-    nhóm gần bằng nhau.
+    Args:
+        rec: Recommender model.
+        X_train (scipy.sparse): Ma trận train.
+        X_test (scipy.sparse): Ma trận test.
+        k (int): Số lượng gợi ý.
+        nguong (float, optional): Ngưỡng thích.
+        n_nhom (int): Số nhóm phân vị.
+
+    Returns:
+        pd.DataFrame: Bảng kết quả đánh giá theo nhóm.
     """
     if n_nhom < 1:
         raise ValueError("n_nhom phải lớn hơn hoặc bằng 1.")
